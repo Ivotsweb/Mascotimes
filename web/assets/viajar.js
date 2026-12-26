@@ -29,13 +29,13 @@
       li.classList.add(e);
       var s = li.querySelector('.vj-estado');
       s.hidden = false;
-      s.textContent = e === 'si' ? '✓ Sí cabe' : e === 'ojo' ? '! Depende' : '✕ Pesa de más';
+      s.textContent = e === 'si' ? '✓ Admite su peso' : e === 'ojo' ? '! Depende' : '✕ Pesa de más';
       li.querySelector('.vj-barra').hidden = false;
       li.querySelector('.vj-barra i').style.width = Math.min(100, w / max * 100) + '%';
       li.querySelector('.vj-precio').textContent = li.dataset[d];
     });
     var n = si + ojo;
-    $('vj-res').textContent = n === 0 ? 'Con ' + kg(w) + ' no puede ir en cabina' : 'Con ' + kg(w) + ' puede ir en ' + n + ' de 4 aerolíneas';
+    $('vj-res').textContent = n === 0 ? 'Con ' + kg(w) + ' no lo admite ninguna de las 4' : 'Con ' + kg(w) + ' lo admiten ' + n + ' de 4 aerolíneas';
     $('vj-consejo').textContent = n === 0
       ? 'Ninguna de las cuatro lo admite contigo. Pregunta a la aerolínea si puede ir en bodega y consúltalo antes con tu veterinario.'
       : ojo ? 'En Air Europa solo si el perro, sin el transportín, pesa 8 kg o menos.'
