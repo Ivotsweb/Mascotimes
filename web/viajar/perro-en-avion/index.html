@@ -16,6 +16,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="stylesheet" href="/assets/mt.css?v=20261126e">
+  <link rel="stylesheet" href="/assets/viajar.css?v=20261227a">
 </head>
 <body data-page="ley">
   <div class="wrap">
@@ -32,85 +33,98 @@
       <a href="/noticias/">Noticias</a>
       <a href="/ley/perro/">Tu perro y la ley</a>
     </nav>
-    <main id="ley" class="ley">
+    <main id="ley" class="ley vj">
       <p class="migas"><a href="/">Portada</a> › Volar con tu perro</p>
-      <header class="ley-hero">
-        <span class="ley-kicker">Viajar con tu perro</span>
-        <h1>Volar con tu perro en cabina</h1>
-        <p class="ley-sub">Cuánto puede pesar, qué transportín vale y qué papeles necesitas.</p>
-        <p class="ley-sello"><span aria-hidden="true">✔</span> Comprobado el 26 de diciembre de 2026 en webs oficiales</p>
+      <header class="vj-hero">
+        <div>
+          <h1>¿Puede volar tu perro contigo?</h1>
+          <p>Dinos cuánto pesa y a dónde vais. Te decimos en qué aerolíneas cabe.</p>
+        </div>
+        <img src="/assets/trufa.jpg" alt="Trufa, la perra salchicha de MascoTimes" width="540" height="524">
       </header>
-      <div class="ley-respuesta ley-r-oro">
-        <span class="ley-r-pregunta">¿Puede ir mi perro conmigo en cabina?</span>
-        <strong>Sí, si es pequeño: 8 o 10 kg con su transportín.</strong>
-        <p>Depende de la aerolínea. Pésalo dentro del transportín antes de comprar el billete.</p>
-      </div>
-      <section class="ley-bloque ley-b-verde" aria-labelledby="t-si">
-        <h2 id="t-si"><span class="ley-luz" aria-hidden="true">🟢</span> Aerolíneas que lo admiten</h2>
-        <p class="ley-lead">El peso siempre incluye el transportín. Las normas y los precios cambian: míralos otra vez al reservar.</p>
-        <div class="ley-grid">
-        <article class="ley-card ley-verde">
-          <span class="ley-ico" aria-hidden="true">✈️</span>
-          <h3>Iberia</h3>
-          <p><b>Hasta 8 kg</b></p>
-          <p>Transportín de 45 × 35 × 25 cm como máximo.</p>
-          <span class="ley-fuente">Web de Iberia</span><details class="ley-mas"><summary>¿Cuánto cuesta?</summary><p>Por trayecto directo y comprando por internet: 40 € dentro de España sin Canarias, y 60 € a Canarias y Europa. Con escala o en el aeropuerto cuesta más.</p></details>
-        </article>
-        <article class="ley-card ley-verde">
-          <span class="ley-ico" aria-hidden="true">✈️</span>
-          <h3>Vueling</h3>
-          <p><b>Hasta 10 kg</b></p>
-          <p>Transportín blando de 45 × 39 × 21 cm como máximo. Hasta 5 mascotas por vuelo.</p>
-          <span class="ley-fuente">Web de Vueling</span><details class="ley-mas"><summary>¿Y si el avión es de Iberia?</summary><p>A veces compras en Vueling y vuelas en un avión de Iberia. Ahí solo caben 2 mascotas por vuelo. Pregunta también qué peso admiten. El precio lo ves al reservar.</p></details>
-        </article>
-        <article class="ley-card ley-verde">
-          <span class="ley-ico" aria-hidden="true">✈️</span>
-          <h3>Air Europa</h3>
-          <p><b>8 kg el perro, 10 kg en total</b></p>
-          <p>Transportín blando de 40 × 30 × 30 cm como máximo. Desde los 3 meses de edad.</p>
-          <span class="ley-fuente">Web de Air Europa</span><details class="ley-mas"><summary>¿Cuánto cuesta?</summary><p>Por trayecto: 35 € en la península y Baleares, y 50 € a Canarias y Europa. No se devuelve. Si tu perro es de morro chato, confirma el peso antes: su web da dos cifras distintas.</p></details>
-        </article>
-        <article class="ley-card ley-verde">
-          <span class="ley-ico" aria-hidden="true">✈️</span>
-          <h3>Volotea</h3>
-          <p><b>Hasta 10 kg</b></p>
-          <p>Transportín blando de 50 × 40 × 20 cm como máximo. Hasta 5 mascotas por vuelo.</p>
-          <span class="ley-fuente">Web de Volotea</span><details class="ley-mas"><summary>¿Cuánto cuesta?</summary><p>Desde 39,99 €. Tu perro no puede salir del transportín desde que embarcas hasta que llegas a la terminal.</p></details>
-        </article>
+      <form class="vj-panel" id="vj-form" hidden>
+        <div class="vj-campo">
+          <label for="vj-peso" class="vj-preg">Peso del perro con el transportín</label>
+          <div class="vj-peso">
+            <button type="button" id="vj-menos" aria-label="Medio kilo menos">−</button>
+            <output id="vj-num" for="vj-peso">7 kg</output>
+            <button type="button" id="vj-mas" aria-label="Medio kilo más">+</button>
+          </div>
+          <input type="range" id="vj-peso" min="1" max="15" step="0.5" value="7">
+          <p class="vj-ayuda">¿No lo sabes? Pésate con el transportín y tu perro dentro. Después pésate sin ellos y resta.</p>
         </div>
+        <fieldset class="vj-campo">
+          <legend class="vj-preg">¿A dónde vais?</legend>
+          <div class="vj-dest">
+            <label><input type="radio" name="dest" value="es" checked><span>Península o Baleares</span></label>
+            <label><input type="radio" name="dest" value="can"><span>Canarias</span></label>
+            <label><input type="radio" name="dest" value="ue"><span>Unión Europea</span></label>
+          </div>
+        </fieldset>
+      </form>
+      <section aria-labelledby="t-res">
+        <h2 id="t-res" class="vj-res"><span id="vj-res" role="status">Qué admite cada aerolínea</span></h2>
+        <p class="vj-consejo" id="vj-consejo">El peso siempre incluye el transportín.</p>
+        <ul class="vj-lista">
+          <li class="vj-aero" data-id="iberia" data-max="8" data-es="40 €" data-can="60 €" data-ue="60 €">
+            <div class="vj-cab"><h3>Iberia</h3><span class="vj-estado" hidden></span></div>
+            <p class="vj-lim">Admite <b>hasta 8 kg en total</b></p>
+            <div class="vj-barra" aria-hidden="true" hidden><i></i></div>
+            <dl class="vj-datos">
+              <div><dt>Transportín máximo</dt><dd><svg viewBox="0 0 90 56" width="90" height="56" aria-hidden="true"><rect x="6.8" y="11.5" width="76.5" height="42.5" rx="6"/><path d="M36 11.5q9-6 18 0"/></svg><span>45 × 35 × 25 cm</span></dd></div>
+              <div><dt>Precio</dt><dd class="vj-precio">40 € en la península y Baleares, 60 € a Canarias y la Unión Europea</dd></div>
+            </dl>
+            <details class="vj-mas"><summary>Lo que debes saber de Iberia</summary><p>Precio por trayecto directo, comprando por internet. Con escala o en el aeropuerto cuesta más. Reserva la plaza de tu perro al comprar tu billete.</p></details>
+          </li>
+          <li class="vj-aero" data-id="vueling" data-max="10" data-es="Lo ves al reservar" data-can="Lo ves al reservar" data-ue="Lo ves al reservar">
+            <div class="vj-cab"><h3>Vueling</h3><span class="vj-estado" hidden></span></div>
+            <p class="vj-lim">Admite <b>hasta 10 kg en total</b></p>
+            <div class="vj-barra" aria-hidden="true" hidden><i></i></div>
+            <dl class="vj-datos">
+              <div><dt>Transportín máximo</dt><dd><svg viewBox="0 0 90 56" width="90" height="56" aria-hidden="true"><rect x="6.8" y="18.3" width="76.5" height="35.7" rx="6"/><path d="M36 18.3q9-6 18 0"/></svg><span>45 × 39 × 21 cm · blando</span></dd></div>
+              <div><dt>Precio</dt><dd class="vj-precio">Lo ves al reservar</dd></div>
+            </dl>
+            <details class="vj-mas"><summary>Lo que debes saber de Vueling</summary><p>Hasta 5 mascotas por vuelo. Si el avión es de Iberia, solo caben 2: pregunta también qué peso admiten. El día del vuelo te dan el asiento en el mostrador.</p></details>
+          </li>
+          <li class="vj-aero" data-id="aireuropa" data-max="10" data-es="35 €" data-can="50 €" data-ue="50 €">
+            <div class="vj-cab"><h3>Air Europa</h3><span class="vj-estado" hidden></span></div>
+            <p class="vj-lim">Admite <b>8 kg el perro, 10 kg en total</b></p>
+            <div class="vj-barra" aria-hidden="true" hidden><i></i></div>
+            <dl class="vj-datos">
+              <div><dt>Transportín máximo</dt><dd><svg viewBox="0 0 90 56" width="90" height="56" aria-hidden="true"><rect x="11.0" y="3.0" width="68.0" height="51.0" rx="6"/><path d="M36 3.0q9-6 18 0"/></svg><span>40 × 30 × 30 cm · blando</span></dd></div>
+              <div><dt>Precio</dt><dd class="vj-precio">35 € en la península y Baleares, 50 € a Canarias y la Unión Europea</dd></div>
+            </dl>
+            <details class="vj-mas"><summary>Lo que debes saber de Air Europa</summary><p>El perro solo puede pesar 8 kg; con el transportín, 10 kg. Desde los 3 meses de edad. El precio es por trayecto y no se devuelve. Si es de morro chato, confirma antes el peso: su web da dos cifras distintas.</p></details>
+          </li>
+          <li class="vj-aero" data-id="volotea" data-max="10" data-es="Desde 39,99 €" data-can="Desde 39,99 €" data-ue="Desde 39,99 €">
+            <div class="vj-cab"><h3>Volotea</h3><span class="vj-estado" hidden></span></div>
+            <p class="vj-lim">Admite <b>hasta 10 kg en total</b></p>
+            <div class="vj-barra" aria-hidden="true" hidden><i></i></div>
+            <dl class="vj-datos">
+              <div><dt>Transportín máximo</dt><dd><svg viewBox="0 0 90 56" width="90" height="56" aria-hidden="true"><rect x="2.5" y="20.0" width="85.0" height="34.0" rx="6"/><path d="M36 20.0q9-6 18 0"/></svg><span>50 × 40 × 20 cm · blando</span></dd></div>
+              <div><dt>Precio</dt><dd class="vj-precio">Desde 39,99 €</dd></div>
+            </dl>
+            <details class="vj-mas"><summary>Lo que debes saber de Volotea</summary><p>Hasta 5 mascotas por vuelo. Tu perro no puede salir del transportín desde que embarcas hasta que llegas a la terminal.</p></details>
+          </li>
+        </ul>
+        <div class="vj-no"><b>Ryanair y easyJet no llevan mascotas.</b> Solo perros guía y de asistencia, y no en todas las rutas.</div>
       </section>
-      <section class="ley-bloque ley-b-gris" aria-labelledby="t-no">
-        <h2 id="t-no"><span class="ley-luz" aria-hidden="true">⚪</span> Aerolíneas que no lo admiten</h2>
-        <div class="ley-grid">
-        <article class="ley-card ley-gris">
-          <span class="ley-ico" aria-hidden="true">🚫</span>
-          <h3>Ryanair y easyJet</h3>
-          <p>No llevan mascotas. Solo perros guía y de asistencia, y no en todas las rutas.</p>
-          <span class="ley-fuente">Webs de Ryanair y easyJet</span>
-        </article>
-        </div>
-      </section>
-      <section class="ley-bloque" aria-labelledby="t-pap">
-        <h2 id="t-pap"><span class="ley-luz" aria-hidden="true">📋</span> Los papeles para viajar por la Unión Europea</h2>
-        <p class="ley-lead">Dentro de España, cada aerolínea pide los suyos. Pregúntale antes de ir.</p>
-        <div class="ley-cifras">
-          <div><b>Chip</b><span>que se lea bien</span></div>
-          <div><b>Pasaporte</b><span>europeo para mascotas. Lo hace un veterinario autorizado</span></div>
-          <div><b>21 días</b><span>de espera después de la primera vacuna de la rabia</span></div>
-          <div><b>5 países</b><span>piden tratamiento contra la tenia, de 24 a 120 horas antes de llegar: Finlandia, Irlanda, Malta, Noruega e Irlanda del Norte</span></div>
-        </div>
-      </section>
-      <section class="ley-hoy" aria-labelledby="t-hoy">
-        <h2 id="t-hoy">Antes de comprar tu billete</h2>
-        <ol>
-          <li><b>Pesa a tu perro dentro del transportín.</b> Ese es el número que cuenta.</li>
-          <li><b>Reserva su plaza a la vez que la tuya.</b> Hay muy pocas por vuelo.</li>
-          <li><b>Mira qué compañía opera el vuelo.</b> Puede no ser la que te vende el billete.</li>
-          <li><b>El día del vuelo, ve con tiempo al mostrador.</b> Ahí revisan a tu perro y sus papeles.</li>
-        </ol>
+      <section class="vj-check" aria-labelledby="t-chk">
+        <h2 id="t-chk">Tu lista antes de volar</h2>
+        <p id="vj-prog" class="vj-prog" role="status">Marca lo que ya tengas.</p>
+        <ul>
+          <li><label><input type="checkbox" id="c1"><span><b>Lo he pesado dentro del transportín</b>Ese es el número que cuenta.</span></label></li>
+          <li><label><input type="checkbox" id="c2"><span><b>He reservado su plaza</b>Hay muy pocas por vuelo.</span></label></li>
+          <li><label><input type="checkbox" id="c3"><span><b>Sé qué compañía opera el vuelo</b>Puede no ser la que vende el billete.</span></label></li>
+          <li><label><input type="checkbox" id="c4"><span><b>El chip se lee bien</b>Tu veterinario lo comprueba en un minuto.</span></label></li>
+          <li data-solo="es"><label><input type="checkbox" id="c5"><span><b>He preguntado qué papeles pide la aerolínea</b>Air Europa, por ejemplo, pide la vacuna de la rabia y la cartilla oficial, o un certificado veterinario de los 10 días anteriores.</span></label></li>
+          <li data-solo="ue"><label><input type="checkbox" id="c6"><span><b>Tiene pasaporte europeo</b>Lo hace un veterinario autorizado.</span></label></li>
+          <li data-solo="ue"><label><input type="checkbox" id="c7"><span><b>Tiene la vacuna de la rabia en vigor</b>Si es la primera, espera 21 días antes de viajar.</span></label></li>
+          <li data-solo="ue"><label><input type="checkbox" id="c8"><span><b>He mirado si necesita tratamiento contra la tenia</b>Lo piden Finlandia, Irlanda, Malta, Noruega e Irlanda del Norte, de 24 a 120 horas antes de llegar.</span></label></li>
+        </ul>
       </section>
       <a class="ley-volver" href="/ley/perro/">Mira qué te pide la ley con tu perro →</a>
-      <section class="ley-fuentes"><h2>De dónde sale esto</h2><ul><li><a href="https://www.iberia.com/es/noticias-novedades/mascotas/" rel="noopener">Iberia: mascotas en cabina</a></li><li><a href="https://agencias.iberia.com/content/iberia-agencias/language-masters/es/informacion-viaje/viajeros/viajar-con-animales.html" rel="noopener">Iberia: precios por trayecto</a></li><li><a href="https://help.vueling.com/hc/es/articles/19798818168337-Mascotas" rel="noopener">Vueling: mascotas</a></li><li><a href="https://www.aireuropa.com/es/es/aea/informacion-para-volar/pasajeros/mascotas.html" rel="noopener">Air Europa: mascotas</a></li><li><a href="https://www.volotea.com/es/tu-reserva/mascotas-a-bordo/" rel="noopener">Volotea: mascotas a bordo</a></li><li><a href="https://help.ryanair.com/hc/en-gb/articles/12890968181521-Does-Ryanair-carry-animals" rel="noopener">Ryanair: animales</a></li><li><a href="https://www.easyjet.com/es/ayuda/equipaje/articulos-poco-comunes-y-restringidos" rel="noopener">easyJet: animales</a></li><li><a href="https://food.ec.europa.eu/animals/live-animal-movements/dogs-cats-and-ferrets/travelling-pet-within-eu_en" rel="noopener">Comisión Europea: viajar con mascotas en la UE</a></li></ul></section>
+      <details class="vj-fuentes"><summary>De dónde sale esto</summary><p>Comprobado el 26 de diciembre de 2026 en las webs oficiales. Las normas y los precios cambian: míralos otra vez al reservar.</p><ul><li><a href="https://www.iberia.com/es/noticias-novedades/mascotas/" rel="noopener">Iberia: mascotas en cabina</a></li><li><a href="https://agencias.iberia.com/content/iberia-agencias/language-masters/es/informacion-viaje/viajeros/viajar-con-animales.html" rel="noopener">Iberia: precios por trayecto</a></li><li><a href="https://help.vueling.com/hc/es/articles/19798818168337-Mascotas" rel="noopener">Vueling: mascotas</a></li><li><a href="https://www.aireuropa.com/es/es/aea/informacion-para-volar/pasajeros/mascotas.html" rel="noopener">Air Europa: mascotas</a></li><li><a href="https://www.volotea.com/es/tu-reserva/mascotas-a-bordo/" rel="noopener">Volotea: mascotas a bordo</a></li><li><a href="https://help.ryanair.com/hc/en-gb/articles/12890968181521-Does-Ryanair-carry-animals" rel="noopener">Ryanair: animales</a></li><li><a href="https://www.easyjet.com/es/ayuda/equipaje/articulos-poco-comunes-y-restringidos" rel="noopener">easyJet: animales</a></li><li><a href="https://food.ec.europa.eu/animals/live-animal-movements/dogs-cats-and-ferrets/travelling-pet-within-eu_en" rel="noopener">Comisión Europea: viajar con mascotas en la UE</a></li></ul></details>
       <p class="ley-aviso">Información orientativa. La aerolínea tiene la última palabra. Si tu perro es mayor, está enfermo o lo pasa mal al viajar, consulta antes a tu veterinario.</p>
     </main>
     <footer class="pie">
@@ -119,6 +133,7 @@
     </footer>
   </div>
   <script src="/assets/mt.js?v=20261126e"></script>
+  <script src="/assets/viajar.js?v=20261227a"></script>
   <script defer src="https://stats.mascotimes.com/script.js" data-website-id="72729e19-bee9-4a8e-a5d5-457c04d8efa9"></script>
 </body>
 </html>
