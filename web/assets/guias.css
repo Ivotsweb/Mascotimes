@@ -1,0 +1,53 @@
+/* MascoTimes · guías con herramienta: mascota perdida y seguro por comunidad (28 dic 2026) */
+.guia-nota { margin-top: 14px; }
+.cartel-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.cartel-campos { display: grid; gap: 16px; padding: 24px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+.cartel-campos fieldset { margin: 0; padding: 0; border: 0; }
+.cartel-campos legend, .cartel-campos label { font-weight: 700; }
+.cartel-campos label:not(.cartel-op) { display: grid; gap: 6px; }
+.cartel-op { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 20px; }
+.cartel-op input { width: 22px; height: 22px; accent-color: var(--green); }
+.cartel-campos input[type=text], .cartel-campos input[type=tel], .cartel-campos textarea, .ca-elige select { box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid #8A8678; border-radius: 12px; background: #fff; color: var(--ink); font: 1.05rem var(--sans); }
+.cartel-campos input[type=file] { max-width: 100%; min-height: 44px; font: 1rem var(--sans); }
+.cartel-ojo, .cartel-error { margin: 0; font-size: .95rem; color: var(--muted); }
+.cartel-error { color: #9B2C1F; font-weight: 700; }
+.cartel-error:empty { display: none; }
+.cartel-btn { margin: 0; border: 0; min-height: 52px; font: 700 1.05rem var(--sans); cursor: pointer; }
+.cartel-borrar { min-height: 44px; border: 0; background: none; color: var(--green); font: 700 1rem var(--sans); text-decoration: underline; cursor: pointer; }
+.cartel { padding: 22px; border: 6px solid var(--ink); border-radius: 8px; background: #fff; color: #111; text-align: center; overflow-wrap: anywhere; }
+.cartel p { margin: 0 0 8px; font: 1.15rem/1.35 var(--sans); }
+.cartel .cartel-tit { margin: 0; font: 900 3.2rem/1 var(--sans); color: #B3261E; }
+.cartel .cartel-sub { font: 700 1.5rem/1.2 var(--sans); }
+.cartel-foto { display: grid; place-items: center; height: 280px; margin: 10px 0; background: #EFEDE6; color: #4B504D; overflow: hidden; }
+.cartel-foto img { width: 100%; height: 280px; object-fit: contain; }
+.cartel-foto [hidden] { display: none; }
+.cartel .cartel-nom { font: 900 2.2rem/1.1 var(--sans); }
+.cartel .cartel-pide { margin-top: 12px; font-weight: 700; }
+.cartel .cartel-tel { font: 900 2.4rem/1.1 var(--sans); }
+.cartel .cartel-web { margin: 10px 0 0; font-size: .8rem; color: #4B504D; }
+.ca-elige { display: grid; gap: 8px; max-width: 460px; margin: 12px 0 16px; }
+.ca-elige[hidden] { display: none; }
+.ca-elige label { font-weight: 700; font-size: 1.1rem; }
+#ca-res .ley-card { max-width: 640px; }
+.ley-card.ley-oro { border-top-color: var(--gold); }
+.ca-estado { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #E8E5DC; color: var(--ink); }
+.ca-si { background: var(--green); color: var(--paper); }
+.ca-dep { background: var(--gold); }
+@media (max-width: 760px) { .cartel-dos { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body.imprime-cartel { background: #fff; }
+  body.imprime-cartel .topbar, body.imprime-cartel .mast, body.imprime-cartel .menu, body.imprime-cartel .pie, body.imprime-cartel .saltar,
+  body.imprime-cartel main > :not(.cartel-zona), body.imprime-cartel .cartel-zona > :not(.cartel-dos), body.imprime-cartel .cartel-campos { display: none !important; }
+  body.imprime-cartel .wrap, body.imprime-cartel main, body.imprime-cartel .cartel-zona { margin: 0; padding: 0; max-width: none; width: auto; border: 0; box-shadow: none; }
+  body.imprime-cartel .cartel-dos { display: block; }
+  body.imprime-cartel .cartel { box-sizing: border-box; padding: 8mm; page-break-inside: avoid; }
+  body.imprime-cartel .cartel p { font-size: 20pt; }
+  body.imprime-cartel .cartel .cartel-tit { font-size: 64pt; }
+  body.imprime-cartel .cartel .cartel-sub { font-size: 30pt; }
+  body.imprime-cartel .cartel .cartel-nom { font-size: 40pt; }
+  body.imprime-cartel .cartel .cartel-tel { font-size: 46pt; }
+  body.imprime-cartel .cartel .cartel-web { font-size: 11pt; }
+  body.imprime-cartel .cartel-foto, body.imprime-cartel .cartel-foto img { height: 95mm; }
+}
+.guia-perdida .ley-hero::after { content: none; }
