@@ -267,6 +267,7 @@
     var n = ns.filter(function (x) { return x.id === id; })[0];
     /* 28 dic 2026: si el servidor ya trajo la noticia completa y no está entre las 40 recientes, se deja tal cual */
     if (!n && raiz.querySelector('article')) return;
+    var guia = raiz.querySelector('.guia-enlace'); /* enlace a una guía, elegido en n8n */
     limpiar(raiz);
     if (!n) {
       raiz.appendChild(el('p', 'estado', 'No encontramos esta noticia. Puede que ya no esté publicada.'));
@@ -357,6 +358,7 @@
     var tx = el('div', 'texto');
     (n.cuerpo || []).forEach(function (p) { tx.appendChild(el('p', null, p)); });
     art.appendChild(tx);
+    if (guia) art.appendChild(guia);
 
     var aviso = el('p', 'aviso-vet', 'Información orientativa, no sustituye el consejo de tu veterinario. Si tu perro o tu gato tiene síntomas o dudas de salud, consulta con un profesional.');
     art.appendChild(aviso);
