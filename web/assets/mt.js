@@ -32,6 +32,8 @@
   function hora(iso) {
     var d = new Date(iso);
     if (isNaN(d)) return '';
+    var hoy = new Date();
+    if (d.toDateString() !== hoy.toDateString()) return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3);
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
   /* Dirección con palabras (26 nov 2026). Misma función que en n8n (Páginas para Google) */
@@ -49,7 +51,8 @@
   function foto(n, clase, eager) {
     var fig = el('a', 'foto' + (clase ? ' ' + clase : ''));
     fig.href = urlNoticia(n);
-    fig.setAttribute('aria-label', n.titular);
+    fig.setAttribute('tabindex', '-1');
+    fig.setAttribute('aria-hidden', 'true');
     if (n.imagen) {
       var img = el('img');
       img.loading = eager ? 'eager' : 'lazy';
@@ -118,7 +121,7 @@
       .then(function (j) { cb((j && j.noticias) || []); })
       .catch(function () {
         var t = document.getElementById('contenido');
-        if (t) { limpiar(t); t.appendChild(el('p', 'estado', 'No hemos podido cargar las noticias ahora mismo. Inténtalo de nuevo en unos minutos.')); }
+        if (t && !t.querySelector('article, a')) { limpiar(t); t.appendChild(el('p', 'estado', 'No hemos podido cargar las noticias ahora mismo. Inténtalo de nuevo en unos minutos.')); }
       });
   }
 
@@ -187,11 +190,11 @@
     main.appendChild(cen);
     raiz.appendChild(main);
 
-    /* Más noticias de hoy (debajo del bloque PawDatas) */
+    /* Más noticias (debajo del bloque PawDatas) */
     if (mas) {
       limpiar(mas);
       if (r.mas.length) {
-        mas.appendChild(cabSeccion('Más noticias de hoy', 'Ver todas las noticias'));
+        mas.appendChild(cabSeccion('Más noticias', 'Ver todas las noticias'));
         var g = el('div', 'rej-h');
         r.mas.slice(0, 6).forEach(function (n) { g.appendChild(tarjetaH(n)); });
         mas.appendChild(g);
@@ -262,6 +265,8 @@
     var raiz = document.getElementById('contenido');
     var id = new URLSearchParams(location.search).get('id') || document.body.getAttribute('data-id') || '';
     var n = ns.filter(function (x) { return x.id === id; })[0];
+    /* 28 dic 2026: si el servidor ya trajo la noticia completa y no está entre las 40 recientes, se deja tal cual */
+    if (!n && raiz.querySelector('article')) return;
     limpiar(raiz);
     if (!n) {
       raiz.appendChild(el('p', 'estado', 'No encontramos esta noticia. Puede que ya no esté publicada.'));
@@ -384,6 +389,8 @@
   /* Las guías fijas (data-page="ley") no necesitan noticias */
   if (page !== 'portada' && page !== 'listado' && page !== 'noticia') return;
   cargar(function (ns) {
+    var aviso = document.getElementById('aviso-carga');
+    if (aviso) aviso.textContent = 'Noticias cargadas';
     if (page === 'portada') pintarPortada(ns);
     else if (page === 'listado') pintarListado(ns);
     else if (page === 'noticia') pintarNoticia(ns);
