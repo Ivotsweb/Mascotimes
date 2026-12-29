@@ -81,7 +81,7 @@ def lamina(l, i, total, foto):
         d.text((W - M, 114), 'MascoTimes', font=f_top, fill=c_top, anchor='rm')
 
     ancho, y0, y1 = W - 2 * M, 190, H - 76
-    if l.get('nota'):
+    if l.get('nota') and not (portada and foto):  # en la portada manda la foto
         alto, pintar = bloque(l['nota'], 'Texto', 31, ancho, 1.35)
         y1 -= alto + 28
         d.rectangle((M, y1, W - M, y1 + 3), fill=DORADO)
@@ -104,7 +104,7 @@ def lamina(l, i, total, foto):
         usado = sum(x[1] for x in partes) + hueco * (len(partes) - 1)
         libre = y1 - y0 - usado
         if foto and portada:
-            if libre - hueco >= 480:
+            if libre - hueco >= 440:
                 partes.append(('foto', min(libre - hueco, 640), None))
                 break
         elif libre >= 0:
