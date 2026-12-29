@@ -211,13 +211,14 @@
     /* Columna izquierda: Última hora */
     var izq = el('aside', 'col-izq');
     izq.appendChild(el('h2', 'col-t', 'Última hora'));
-    r.ultima.forEach(function (n) {
+    function titular(n) {
       var a = el('article', 'item');
       a.appendChild(el('span', 'kicker', sec(n)));
       a.appendChild(enlaceTitulo('h3', n));
       a.appendChild(el('span', 'autor', cuando(n)));
-      izq.appendChild(a);
-    });
+      return a;
+    }
+    r.ultima.forEach(function (n) { izq.appendChild(titular(n)); });
     main.appendChild(izq);
 
     /* Columna central: Portada del día */
@@ -250,16 +251,47 @@
     main.appendChild(cen);
     raiz.appendChild(main);
 
-    /* Más noticias (debajo del bloque PawDatas) */
-    if (mas) {
+    /* Más noticias (debajo del bloque PawDatas), sin repetir las que ya están en la columna */
+    function pintarMas(desde) {
+      if (!mas) return;
       limpiar(mas);
-      if (r.mas.length) {
-        mas.appendChild(cabSeccion('Más noticias', 'Ver todas las noticias'));
-        var g = el('div', 'rej-h corta');
-        r.mas.slice(0, 6).forEach(function (n) { g.appendChild(tarjetaH(n)); });
-        mas.appendChild(g);
-      }
+      if (r.mas.length <= desde) return;
+      mas.appendChild(cabSeccion('Más noticias', 'Ver todas las noticias'));
+      var g = el('div', 'rej-h corta');
+      r.mas.slice(desde, desde + 6).forEach(function (n) { g.appendChild(tarjetaH(n)); });
+      mas.appendChild(g);
     }
+
+    /* La columna izquierda se completa con titulares hasta la altura de la central, para no dejar un hueco */
+    var extras = [];
+    var puestos = -1;
+    function llenarColumna() {
+      extras.forEach(function (a) { izq.removeChild(a); });
+      extras = [];
+      if (izq.offsetTop === cen.offsetTop) {
+        izq.style.height = '0';
+        var alto = cen.offsetHeight;
+        var tope = r.mas.length - 6;
+        while (extras.length < tope) {
+          var a = titular(r.mas[extras.length]);
+          izq.appendChild(a);
+          if (izq.scrollHeight > alto) { izq.removeChild(a); break; }
+          extras.push(a);
+        }
+        izq.style.height = '';
+      }
+      if (extras.length !== puestos) { puestos = extras.length; pintarMas(puestos); }
+    }
+    llenarColumna();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(llenarColumna);
+    var ancho = window.innerWidth;
+    var espera;
+    window.addEventListener('resize', function () {
+      if (window.innerWidth === ancho) return;
+      ancho = window.innerWidth;
+      clearTimeout(espera);
+      espera = setTimeout(llenarColumna, 150);
+    });
   }
 
   /* ---------- Listado de noticias ---------- */
