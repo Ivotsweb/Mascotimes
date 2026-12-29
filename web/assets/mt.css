@@ -420,3 +420,16 @@ h3, .texto p, .resumen, .entradilla { text-wrap: pretty; }
 /* Paso suave de una página a otra */
 @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 @media (prefers-reduced-motion: reduce) { .tarjeta-h, .foto img, .pill, .btn-fuente, .leer a, .ayuda-g a { transition: none; } }
+
+
+/* Colores (29 dic 2026): el cobre del manual como acento; PawDatas en claro para que el verde grande sea solo el de la ayuda */
+:root { --copper: #B87333; --copper-dark: #8A4F1D; }
+.col-t { border-bottom-color: var(--copper); color: var(--copper-dark); }
+.sec-t, .sigue { border-top-color: var(--copper); }
+.pawdatas { background: var(--cream); color: var(--ink); border: 1px solid var(--copper); }
+.pawdatas .pd-k { color: var(--copper-dark); }
+.pawdatas a:focus-visible { outline-color: var(--green); }
+
+/* Portada: los titulares de la izquierda se reparten por toda la altura de la columna */
+.col-izq { display: flex; flex-direction: column; justify-content: space-between; }
+.col-izq .item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
