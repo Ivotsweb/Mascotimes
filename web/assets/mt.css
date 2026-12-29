@@ -1,9 +1,9 @@
 /* MascoTimes · estilos compartidos (basados en el mockup de diseño) */
 /* Letras propias, iguales en iPhone, Android, tablet y ordenador (29 dic 2026).
    Gelasio y Arimo ocupan lo mismo que Georgia y Arial. Licencia libre: fuentes/LICENCIAS.txt */
-@font-face { font-family: Gelasio; font-weight: 400 700; font-display: swap; src: url(/assets/fuentes/gelasio.woff2) format('woff2'); }
-@font-face { font-family: Gelasio; font-weight: 400; font-style: italic; font-display: swap; src: url(/assets/fuentes/gelasio-cursiva.woff2) format('woff2'); }
-@font-face { font-family: Arimo; font-weight: 400 700; font-display: swap; src: url(/assets/fuentes/arimo.woff2) format('woff2'); }
+@font-face { font-family: Gelasio; font-weight: 400 700; font-display: swap; src: url(/assets/fuentes/gelasio.woff2?v=2) format('woff2'); }
+@font-face { font-family: Gelasio; font-weight: 400; font-style: italic; font-display: swap; src: url(/assets/fuentes/gelasio-cursiva.woff2?v=2) format('woff2'); }
+@font-face { font-family: Arimo; font-weight: 400 700; font-display: swap; src: url(/assets/fuentes/arimo.woff2?v=2) format('woff2'); }
 :root {
   --paper: #F7F3EB;
   --ink: #202321;
