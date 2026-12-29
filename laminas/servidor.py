@@ -198,11 +198,14 @@ def portada(l, foto, alto):
             velo.putpixel((0, i), max(0, min(255, round(255 * max(0, (i - ini) / (fin - ini)) ** .8))))
         im.paste(noche, (0, 0, W, alto), velo.resize((W, alto)))
     d = ImageDraw.Draw(im)
-    arriba = 60 if alto == H else 250
+    # El logo va abajo, a la altura de la etiqueta: arriba taparía los ojos del animal
     logo = Image.open(f'{AQUI}/logo.png').convert('RGBA')
-    logo.thumbnail((300, 100), Image.LANCZOS)
-    d.rounded_rectangle((M - 30, arriba, M + logo.width + 30, arriba + 130), 28, fill=MARFIL)
-    im.paste(logo, (M, arriba + 65 - logo.height // 2), logo)
+    logo.thumbnail((240, 60), Image.LANCZOS)
+    x_logo, y_logo = W - M - logo.width - 24, pastilla
+    if l.get('etiqueta') and M + letra('TextoNegrita', 42).getlength(l['etiqueta']) + 60 + 24 > x_logo - 24:
+        y_logo -= 96  # etiqueta larga: el logo sube una fila
+    d.rounded_rectangle((x_logo - 24, y_logo, W - M, y_logo + 76), 38, fill=MARFIL)
+    im.paste(logo, (x_logo, y_logo + 38 - logo.height // 2), logo)
     if l.get('etiqueta'):
         f = letra('TextoNegrita', 42)
         an = f.getlength(l['etiqueta']) + 60
