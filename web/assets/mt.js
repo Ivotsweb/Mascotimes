@@ -23,7 +23,7 @@
   };
   function sec(n) { return n.seccion || n.categoria || 'Noticias'; }
   function etiqueta(c) { return c || 'Noticias'; }
-  function autorHora(n) { return 'Redacción de MascoTimes' + (hora(n.fecha) ? ' · ' + hora(n.fecha) : ''); }
+  function cuando(n) { return hora(n.fecha) ? (esHoy(n.fecha) ? 'Hoy, ' : '') + hora(n.fecha) : 'Redacción de MascoTimes'; }
   function fechaLarga(iso) {
     var d = new Date(iso);
     if (isNaN(d)) return '';
@@ -154,7 +154,7 @@
     var c = el('div', 'cuerpo');
     c.appendChild(el('span', 'kicker', sec(n)));
     c.appendChild(enlaceTitulo('h3', n));
-    c.appendChild(el('span', 'autor', n.fecha ? autorHora(n) : 'Redacción de MascoTimes'));
+    c.appendChild(el('span', 'autor', cuando(n)));
     t.appendChild(c);
     return t;
   }
@@ -215,7 +215,7 @@
       var a = el('article', 'item');
       a.appendChild(el('span', 'kicker', sec(n)));
       a.appendChild(enlaceTitulo('h3', n));
-      a.appendChild(el('span', 'autor', autorHora(n)));
+      a.appendChild(el('span', 'autor', cuando(n)));
       izq.appendChild(a);
     });
     main.appendChild(izq);
@@ -255,7 +255,7 @@
       limpiar(mas);
       if (r.mas.length) {
         mas.appendChild(cabSeccion('Más noticias', 'Ver todas las noticias'));
-        var g = el('div', 'rej-h');
+        var g = el('div', 'rej-h corta');
         r.mas.slice(0, 6).forEach(function (n) { g.appendChild(tarjetaH(n)); });
         mas.appendChild(g);
       }
@@ -287,12 +287,12 @@
       sc.id = s.toLowerCase().replace('ñ', 'n');
       sc.appendChild(cabSeccion(s, filtro ? '' : 'Ver todas', null, urlSeccion(s)));
       sc.appendChild(el('p', 'intro-sec', INTROS[s] || ''));
-      var g = el('div', 'rej-h');
+      var g = el('div', 'rej-h' + (filtro ? '' : ' corta'));
       sc.appendChild(g);
       var puestas = 0;
       function tanda() {
         var primera = null;
-        lista.slice(puestas, filtro ? puestas + POR_TANDA : undefined).forEach(function (n) {
+        lista.slice(puestas, puestas + (filtro ? POR_TANDA : 6)).forEach(function (n) {
           var t = tarjetaH(n);
           if (!primera) primera = t;
           g.appendChild(t);
@@ -301,6 +301,13 @@
         return primera;
       }
       tanda();
+      if (!filtro && lista.length > 4) {
+        var todas = el('p', 'ver-mas');
+        var va = el('a', 'pill', 'Ver todas: ' + s);
+        va.href = urlSeccion(s);
+        todas.appendChild(va);
+        sc.appendChild(todas);
+      }
       if (filtro && lista.length > puestas) {
         var cont = el('p', 'ver-mas');
         var b = el('button', 'pill', 'Ver más noticias');
@@ -373,6 +380,7 @@
   }
 
   /* ---------- Noticia completa ---------- */
+  function minutos(n) { return Math.max(1, Math.round((n.cuerpo || []).join(' ').split(/\s+/).length / 200)); }
   function leerDelServidor(raiz, id, seccion) {
     var art = raiz.querySelector('article');
     var tit = art && art.querySelector('h1');
@@ -476,16 +484,19 @@
     art.appendChild(el('p', 'entradilla', n.entradilla));
 
     var barra = el('div', 'meta-barra');
-    barra.appendChild(el('span', null, 'Por la Redacción de MascoTimes · Publicado el ' + fechaLarga(n.fecha) + (esHoy(n.fecha) ? ', ' + hora(n.fecha) : '')));
+    barra.appendChild(el('span', null, 'Por la Redacción de MascoTimes · Publicado el ' + fechaLarga(n.fecha) + (esHoy(n.fecha) ? ', ' + hora(n.fecha) : '') + ' · ' + minutos(n) + ' min de lectura'));
     var acc = el('span', 'acciones');
     var cp = el('button', 'pill', 'Copiar enlace');
     cp.type = 'button';
     cp.addEventListener('click', function () {
       try { navigator.clipboard.writeText(location.href).then(function () { cp.textContent = 'Enlace copiado'; }); } catch (e) { cp.textContent = 'Copia el enlace de la barra'; }
     });
+    var wa = enlaceFuera('pill', 'WhatsApp', urlWhatsApp(n.titular, location.href));
+    wa.setAttribute('aria-label', 'Enviar por WhatsApp');
+    acc.appendChild(wa);
     acc.appendChild(cp);
-    acc.appendChild(enlaceFuera('pill', 'Enviar por WhatsApp', urlWhatsApp(n.titular, location.href)));
-    var co = el('a', 'pill', 'Enviar por correo');
+    var co = el('a', 'pill', 'Correo');
+    co.setAttribute('aria-label', 'Enviar por correo');
     co.href = 'mailto:?subject=' + encodeURIComponent(n.titular) + '&body=' + encodeURIComponent(location.href);
     acc.appendChild(co);
     barra.appendChild(acc);
