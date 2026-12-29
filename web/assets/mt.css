@@ -297,3 +297,38 @@ a.ley-card:hover, .ley-card:hover { transform: translateY(-3px); box-shadow: 0 1
 .promesa { margin: 6px auto 0; max-width: 34em; text-align: center; font-size: 1rem; color: var(--muted); }
 .ley-banner-home { margin: 28px 0 0; }
 .ley-correccion { margin: 14px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--cream); font-size: .95rem; }
+
+/* ---------- Paquete de mejoras (29 dic 2026) ---------- */
+/* Menú: todas las opciones a la misma altura y con más zona para tocar */
+.menu { padding: 4px 0; }
+.menu a, .menu a.activo { padding: 10px 0 5px; border-bottom: 3px solid transparent; }
+.menu a.activo { border-bottom-color: var(--green); }
+
+/* Portada: accesos a las guías debajo de la portada del día */
+.ayuda { margin: 24px 0; padding: 20px; border-radius: 20px; background: var(--green); color: var(--paper); }
+.ayuda h2, .col-cen .ayuda h2 { margin: 0 0 14px; font: 700 1.4rem/1.2 var(--serif); }
+.ayuda-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.ayuda-g a { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--card); color: var(--ink); font-size: .85rem; line-height: 1.4; }
+.ayuda-g a:hover { background: var(--mint); color: var(--ink); text-decoration: none; }
+.ayuda-g a:focus-visible { outline-color: var(--gold); }
+.ayuda-g b { display: block; margin-bottom: 2px; font: 700 1.05rem/1.2 var(--serif); }
+.ayuda-g .ley-ico { flex: none; width: 44px; height: 44px; font-size: 1.4rem; }
+
+.ver-mas { margin: 22px 0 0; text-align: center; }
+.sigue { margin-top: 30px; padding-top: 18px; border-top: 3px double var(--ink); }
+.sigue h2 { margin: 0 0 14px; font: 1.5rem var(--serif); }
+.guia-enviar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 34px 0 0; padding: 18px 22px; border-radius: 18px; background: var(--sage); }
+
+.pie-contacto { display: flex; gap: 20px; }
+.pie-contacto a { display: inline-block; padding: 6px 0; font-size: 0.9rem; }
+
+/* Cabecera más baja en el móvil: la noticia y las guías se ven antes */
+@media (max-width: 640px) {
+  .topbar { padding: 8px 0; justify-content: center; }
+  .topbar .fecha { display: none; }
+  .mast { padding: 10px 0 8px; }
+  .mast h1 img, .mast .logo img { width: 230px; }
+  .mast .lema { margin-top: 4px; font-size: .9rem; }
+  .promesa { margin-top: 2px; font-size: .8rem; }
+  .portada { padding-top: 18px; }
+}

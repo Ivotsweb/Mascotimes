@@ -36,6 +36,7 @@
     if (d.toDateString() !== hoy.toDateString()) return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3);
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
+  function esHoy(iso) { return new Date(iso).toDateString() === new Date().toDateString(); }
   /* Dirección con palabras (26 nov 2026). Misma función que en n8n (Páginas para Google) */
   function slugMT(t) {
     var s = String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -43,6 +44,75 @@
     return s.replace(/-+$/, '') || 'noticia';
   }
   function urlNoticia(n) { return '/n/' + encodeURIComponent(n.id) + '/' + slugMT(n.titular) + '/'; }
+
+  /* 29 dic 2026: la API solo trae las 40 noticias recientes. Las anteriores vienen ya escritas
+     en el HTML del servidor (.ssr-lista): se leen antes de limpiar la página para no perderlas. */
+  /* Noticias antiguas de medios que se dejaron de usar el 28 dic 2026: siguen en su dirección,
+     pero no vuelven a los listados. Para enseñarlas otra vez, vaciar esta lista. */
+  var FUERA = (' ' + 'rss-14p2dz rss-1funmm3 rss-1yet25v rss-1eqldd0 rss-couckm rss-1pk9ko7 rss-x21z9m rss-28rw0v ' +
+    'rss-t5wrbs guia-sevilla-adopcion gt-11pbwz9 rss-14z7p7t rss-1c5bmfl rss-1ljpyp0 rss-tqn58w ' +
+    'rss-t20ai1 rss-2ersqr rss-cj0g1j rss-hc5e2l rss-10ov6yv rss-8p0c9c rss-1h26kfa rss-62zwn9 ' +
+    'rss-10owd2e rss-16aejbc rss-17bmca2 rss-4dw8fp rss-1txrcwn rss-z2e6hp rss-18ymhrw rss-1rblcfw ' +
+    'rss-i9cbmy rss-17irj22 rss-110j8vf rss-1q2s9bp rss-s3yh8o rss-1dg1d0k rss-wtyard rss-1lzt9ac ' +
+    'rss-rtsrze rss-y5ly6j rss-m0i79l rss-a7janh rss-cjcfr5 rss-143jzwf rss-9vrhb0 rss-azzknh rss-1szz1pa ' +
+    'rss-1ycfp8t rss-6qvp01 rss-1x8ea10 rss-1h0z633 ');
+  function delServidor(raiz, seccion) {
+    return Array.prototype.map.call(raiz.querySelectorAll('.ssr-lista li'), function (li) {
+      var a = li.querySelector('a[href^="/n/"]');
+      if (!a) return null;
+      var t = li.querySelector('time');
+      var p = li.querySelector('p');
+      var dia = t ? t.getAttribute('datetime') : '';
+      return {
+        id: decodeURIComponent(a.getAttribute('href').split('/')[2]),
+        titular: a.textContent,
+        entradilla: p ? p.textContent : '',
+        fecha: dia ? dia.slice(0, 10) + 'T12:00:00' : '',
+        seccion: seccion,
+        imagen: true
+      };
+    }).filter(function (n) { return n && FUERA.indexOf(' ' + n.id + ' ') < 0; });
+  }
+  function sumarSinRepetir(a, b) {
+    var ids = {};
+    return a.concat(b).filter(function (n) {
+      if (ids[n.id]) return false;
+      ids[n.id] = 1;
+      return true;
+    });
+  }
+
+  function urlWhatsApp(titulo, url) { return 'https://wa.me/?text=' + encodeURIComponent(titulo + ' ' + url); }
+  function enlaceFuera(cls, txt, href) {
+    var a = el('a', cls, txt);
+    a.href = href; a.rel = 'noopener noreferrer'; a.target = '_blank';
+    return a;
+  }
+
+  /* Pie: Instagram y contacto. Aquí y no en cada HTML para que salga también en las páginas de n8n */
+  var pie = document.querySelector('.pie');
+  if (pie) {
+    var con = el('nav', 'pie-contacto');
+    con.setAttribute('aria-label', 'Contacto');
+    con.appendChild(enlaceFuera(null, 'Instagram', 'https://www.instagram.com/mascotimes/'));
+    var correo = el('a', null, 'Escríbenos');
+    correo.href = 'mailto:hola@mascotimes.com';
+    con.appendChild(correo);
+    pie.insertBefore(con, pie.querySelector('.legal-ia'));
+  }
+
+  /* Guías: enviar por WhatsApp, justo antes de las fuentes */
+  if (page === 'ley') {
+    var antes = document.querySelector('main .ley-fuentes, main .vj-fuentes');
+    var tituloGuia = document.querySelector('main h1');
+    if (antes && tituloGuia) {
+      var canon = document.querySelector('link[rel="canonical"]');
+      var env = el('p', 'guia-enviar');
+      env.appendChild(el('b', null, '¿Conoces a alguien a quien le sirva?'));
+      env.appendChild(enlaceFuera('pill', 'Enviar por WhatsApp', urlWhatsApp(tituloGuia.textContent.trim(), canon ? canon.href : location.href)));
+      antes.parentNode.insertBefore(env, antes);
+    }
+  }
 
   // Fecha de hoy en la barra superior
   var f = document.getElementById('fecha-hoy');
@@ -74,20 +144,6 @@
     return h;
   }
 
-  function lateral(titulo, lista) {
-    var p = el('div', 'panel');
-    p.appendChild(el('span', 'kicker', titulo));
-    lista.forEach(function (n) {
-      var d = el('p', 'lista-i');
-      var a = el('a', null, n.titular);
-      a.href = urlNoticia(n);
-      d.appendChild(a);
-      d.appendChild(el('small', null, sec(n) + ' · ' + fechaLarga(n.fecha)));
-      p.appendChild(d);
-    });
-    return p;
-  }
-
   /* Tarjeta horizontal (miniatura + categoría + titular + hora), como en el mockup */
   function tarjetaH(n) {
     var t = el('article', 'tarjeta-h');
@@ -97,7 +153,7 @@
     var c = el('div', 'cuerpo');
     c.appendChild(el('span', 'kicker', sec(n)));
     c.appendChild(enlaceTitulo('h3', n));
-    c.appendChild(el('span', 'autor', autorHora(n)));
+    c.appendChild(el('span', 'autor', n.fecha ? autorHora(n) : 'Redacción de MascoTimes'));
     t.appendChild(c);
     return t;
   }
@@ -175,6 +231,9 @@
     l.href = urlNoticia(r.portada);
     p.appendChild(l);
     cen.appendChild(p);
+    /* El bloque de guías ya está en el HTML: solo se sube debajo de la portada del día */
+    var ayuda = document.getElementById('ayuda');
+    if (ayuda) cen.appendChild(ayuda);
     if (r.secundarias.length) {
       var dos = el('div', 'dos');
       r.secundarias.forEach(function (n) {
@@ -209,6 +268,8 @@
     /* Desde el 26 nov 2026 cada sección tiene su página: /noticias/perros/, /gatos/, /espana/, /legales/ */
     var filtro = document.body.getAttribute('data-seccion') || '';
     if (SECCIONES.indexOf(filtro) < 0) filtro = '';
+    var anteriores = filtro ? delServidor(raiz, filtro) : [];
+    var POR_TANDA = 12;
     var presentes = SECCIONES.filter(function (s) { return ns.some(function (n) { return sec(n) === s; }); });
     if (filtro && presentes.indexOf(filtro) < 0) presentes.push(filtro);
 
@@ -226,16 +287,40 @@
       sc.appendChild(cabSeccion(s, filtro ? '' : 'Ver todas', null, urlSeccion(s)));
       sc.appendChild(el('p', 'intro-sec', INTROS[s] || ''));
       var g = el('div', 'rej-h');
-      lista.forEach(function (n) { g.appendChild(tarjetaH(n)); });
       sc.appendChild(g);
+      var puestas = 0;
+      function tanda() {
+        var primera = null;
+        lista.slice(puestas, filtro ? puestas + POR_TANDA : undefined).forEach(function (n) {
+          var t = tarjetaH(n);
+          if (!primera) primera = t;
+          g.appendChild(t);
+        });
+        puestas += POR_TANDA;
+        return primera;
+      }
+      tanda();
+      if (filtro && lista.length > puestas) {
+        var cont = el('p', 'ver-mas');
+        var b = el('button', 'pill', 'Ver más noticias');
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          var t = tanda();
+          if (puestas >= lista.length) cont.remove();
+          var a = t && t.querySelector('h3 a');
+          if (a) a.focus({ preventScroll: true });
+        });
+        cont.appendChild(b);
+        sc.appendChild(cont);
+      }
       return sc;
     }
 
     function dibujar() {
       limpiar(raiz);
-      if (!ns.length) { raiz.appendChild(el('p', 'estado', 'Todavía no hay noticias. Vuelve pronto.')); return; }
+      if (!ns.length && !anteriores.length) { raiz.appendChild(el('p', 'estado', 'Todavía no hay noticias. Vuelve pronto.')); return; }
       if (filtro) {
-        var deSec = ns.filter(function (n) { return sec(n) === filtro; });
+        var deSec = sumarSinRepetir(ns.filter(function (n) { return sec(n) === filtro; }), anteriores);
         if (!deSec.length) { raiz.appendChild(el('p', 'estado', 'Todavía no hay noticias en esta sección. Vuelve pronto.')); return; }
         raiz.appendChild(seccion(filtro, deSec));
         return;
@@ -260,13 +345,50 @@
     dibujar();
   }
 
+  /* Piezas para seguir leyendo: primero la misma sección, luego palabras en común (y algo menos los estudios) */
+  var COMUNES = /^(perro|perros|perra|perras|gato|gatos|gata|gatas|mascota|mascotas|animal|animales|dueno|duenos|estudio|segun|como|para|pero|este|esta|estos|entre|sobre|desde|hasta|cuando|donde|tras|puede|pueden|tiene|tienen|mejor|muchos|cada|casi|todo|todos|hace|anos|otro|otra|otros|otras|sin|con|que|por|seis|siete|diez|nuevo|nueva|cuando|cuanto|menos|una|unos|unas|los|las|del|tus)$/;
+  function palabras(n) {
+    var o = {};
+    (n.titular + ' ' + (n.entradilla || '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).forEach(function (w) {
+      if (w.length > 3 && !COMUNES.test(w)) o[w.slice(0, 7)] = 1;
+    });
+    return o;
+  }
+  function relacionadas(n, candidatas, cuantas) {
+    var mias = palabras(n);
+    return candidatas.filter(function (x) { return x.id !== n.id; }).map(function (x, i) {
+      var suyas = palabras(x);
+      var comunes = Object.keys(mias).filter(function (w) { return suyas[w]; }).length;
+      return { n: x, i: i, p: (sec(x) === sec(n) ? 100 : 0) + comunes * 2 + (x.id.indexOf('pubmed-') === 0 ? 0 : 1) };
+    }).sort(function (a, b) { return b.p - a.p || a.i - b.i; }).slice(0, cuantas).map(function (x) { return x.n; });
+  }
+  function sigueLeyendo(lista) {
+    var s = el('section', 'sigue');
+    s.appendChild(el('h2', null, 'Sigue leyendo'));
+    var g = el('div', 'rej-h');
+    lista.forEach(function (n) { g.appendChild(tarjetaH(n)); });
+    s.appendChild(g);
+    return s;
+  }
+
   /* ---------- Noticia completa ---------- */
   function pintarNoticia(ns) {
     var raiz = document.getElementById('contenido');
     var id = new URLSearchParams(location.search).get('id') || document.body.getAttribute('data-id') || '';
     var n = ns.filter(function (x) { return x.id === id; })[0];
     /* 28 dic 2026: si el servidor ya trajo la noticia completa y no está entre las 40 recientes, se deja tal cual */
-    if (!n && raiz.querySelector('article')) return;
+    var kick = raiz.querySelector('article .kicker');
+    var deAntes = delServidor(raiz, kick ? kick.textContent : 'Noticias');
+    if (!n && raiz.querySelector('article')) {
+      var vieja = raiz.querySelector('.ssr');
+      var tit = raiz.querySelector('h1');
+      var ent = raiz.querySelector('.entradilla');
+      if (vieja && tit) {
+        var esta = { id: id || location.pathname.split('/')[2], titular: tit.textContent, entradilla: ent ? ent.textContent : '', seccion: kick ? kick.textContent : '' };
+        vieja.parentNode.replaceChild(sigueLeyendo(relacionadas(esta, sumarSinRepetir(ns, deAntes), 3)), vieja);
+      }
+      return;
+    }
     var guia = raiz.querySelector('.guia-enlace'); /* enlace a una guía, elegido en n8n */
     limpiar(raiz);
     if (!n) {
@@ -325,7 +447,7 @@
     art.appendChild(el('p', 'entradilla', n.entradilla));
 
     var barra = el('div', 'meta-barra');
-    barra.appendChild(el('span', null, 'Por la Redacción de MascoTimes · Publicado el ' + fechaLarga(n.fecha) + (hora(n.fecha) ? ', ' + hora(n.fecha) : '')));
+    barra.appendChild(el('span', null, 'Por la Redacción de MascoTimes · Publicado el ' + fechaLarga(n.fecha) + (esHoy(n.fecha) ? ', ' + hora(n.fecha) : '')));
     var acc = el('span', 'acciones');
     var cp = el('button', 'pill', 'Copiar enlace');
     cp.type = 'button';
@@ -333,10 +455,7 @@
       try { navigator.clipboard.writeText(location.href).then(function () { cp.textContent = 'Enlace copiado'; }); } catch (e) { cp.textContent = 'Copia el enlace de la barra'; }
     });
     acc.appendChild(cp);
-    var wa = el('a', 'pill', 'Enviar por WhatsApp');
-    wa.href = 'https://wa.me/?text=' + encodeURIComponent(n.titular + ' ' + location.href);
-    wa.rel = 'noopener noreferrer'; wa.target = '_blank';
-    acc.appendChild(wa);
+    acc.appendChild(enlaceFuera('pill', 'Enviar por WhatsApp', urlWhatsApp(n.titular, location.href)));
     var co = el('a', 'pill', 'Enviar por correo');
     co.href = 'mailto:?subject=' + encodeURIComponent(n.titular) + '&body=' + encodeURIComponent(location.href);
     acc.appendChild(co);
@@ -362,6 +481,8 @@
 
     var aviso = el('p', 'aviso-vet', 'Información orientativa, no sustituye el consejo de tu veterinario. Si tu perro o tu gato tiene síntomas o dudas de salud, consulta con un profesional.');
     art.appendChild(aviso);
+    var otras = relacionadas(n, sumarSinRepetir(ns, deAntes), 3);
+    if (otras.length) art.appendChild(sigueLeyendo(otras));
     cont.appendChild(art);
 
     var as = el('aside');
@@ -382,8 +503,6 @@
     var p3 = el('p'); p3.appendChild(el('b', null, 'Publicado: ')); p3.appendChild(document.createTextNode(fechaLarga(n.fecha)));
     pf.appendChild(p3);
     as.appendChild(pf);
-    var otras = ns.filter(function (x) { return x.id !== n.id; }).slice(0, 4);
-    if (otras.length) as.appendChild(lateral('Lo más reciente', otras));
     cont.appendChild(as);
     raiz.appendChild(cont);
   }
