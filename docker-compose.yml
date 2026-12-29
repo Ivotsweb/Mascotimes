@@ -51,6 +51,19 @@ services:
     expose:
       - "80"
 
+  # --- Láminas y vídeo para Instagram (29 dic 2026): interno, solo lo llama n8n, sin dirección pública ---
+  laminas:
+    build:
+      context: .
+      dockerfile: Dockerfile.laminas
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1
+    volumes:
+      - laminas_datos:/datos
+    expose:
+      - "8000"
+
   # --- Estadísticas de visitas sin cookies (Umami, autoalojado) ---
   umami:
     image: ghcr.io/umami-software/umami:postgresql-latest
@@ -149,6 +162,7 @@ services:
       - sandbox_tls:/tls:ro
 
 volumes:
+  laminas_datos:
   umami_db:
   n8n_data:
   sandbox_tls:

@@ -3,6 +3,7 @@
 Newsletter automatizada sobre mascotas.
 
 - `web`: web pública (nginx). Carpeta `web/`: portada y sección /noticias, que lee las noticias aprobadas desde la API pública de n8n
+- `laminas`: servicio interno que crea las láminas y el vídeo de Instagram para n8n (carpeta `laminas/`). No tiene dirección pública y borra sus archivos a los 60 días
 - `n8n`: automatizaciones (con Claude vía credenciales de Anthropic dentro de n8n)
 
 Variables de entorno que se configuran en Dokploy (nunca en el repo, es público):

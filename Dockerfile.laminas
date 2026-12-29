@@ -1,0 +1,7 @@
+FROM python:3.13-slim
+RUN pip install --no-cache-dir pillow==12.0.0 imageio-ffmpeg==0.6.0
+COPY laminas/ /app/
+RUN useradd -m app && mkdir /datos && chown app /datos
+USER app
+EXPOSE 8000
+CMD ["python", "/app/servidor.py"]
