@@ -187,32 +187,32 @@ def portada(l, foto, alto):
         alto_x, pintar_x = bloque(l['texto'], 'Texto', 44, ancho, 1.32) if l.get('texto') else (0, None)
         if alto_t + alto_x <= 560:
             break
-    y = alto - baja - alto_x - (28 if alto_x else 0) - alto_t
-    pastilla = y - 100
+    fila = alto - baja - 76  # etiqueta y logo, debajo del texto: encima de la foto taparían a algún animal
+    y = fila - 40 - alto_x - (28 if alto_x else 0) - alto_t
     if foto:
         fh = min(alto, y + 210)  # la foto llega hasta detrás del titular y se funde
         im.paste(ImageOps.fit(foto, (W, fh), Image.LANCZOS), (0, 0))
         velo = Image.new('L', (1, alto), 255)
-        ini, fin = pastilla - 190, y + 90
+        ini, fin = y - 120, y + 90
         for i in range(alto):
             velo.putpixel((0, i), max(0, min(255, round(255 * max(0, (i - ini) / (fin - ini)) ** .8))))
         im.paste(noche, (0, 0, W, alto), velo.resize((W, alto)))
     d = ImageDraw.Draw(im)
-    # El logo va abajo, a la altura de la etiqueta: arriba taparía los ojos del animal
     logo = Image.open(f'{AQUI}/logo.png').convert('RGBA')
     logo.thumbnail((240, 60), Image.LANCZOS)
-    x_logo, y_logo = W - M - logo.width - 24, pastilla
-    if l.get('etiqueta') and M + letra('TextoNegrita', 42).getlength(l['etiqueta']) + 60 + 24 > x_logo - 24:
-        y_logo -= 96  # etiqueta larga: el logo sube una fila
-    d.rounded_rectangle((x_logo - 24, y_logo, W - M, y_logo + 76), 38, fill=MARFIL)
-    im.paste(logo, (x_logo, y_logo + 38 - logo.height // 2), logo)
+    x_logo = W - M - logo.width - 24
+    d.rounded_rectangle((x_logo - 24, fila, W - M, fila + 76), 38, fill=MARFIL)
+    im.paste(logo, (x_logo, fila + 38 - logo.height // 2), logo)
     if l.get('etiqueta'):
-        f = letra('TextoNegrita', 42)
-        an = f.getlength(l['etiqueta']) + 60
-        if an > ancho:
+        for tam in range(42, 25, -2):
+            f = letra('TextoNegrita', tam)
+            an = f.getlength(l['etiqueta']) + 60
+            if M + an <= x_logo - 48:
+                break
+        else:
             raise Mal('la etiqueta de la portada es demasiado larga')
-        d.rounded_rectangle((M, pastilla, M + an, pastilla + 76), 38, fill=DORADO)
-        d.text((M + 30, pastilla + 38), l['etiqueta'], font=f, fill=BOSQUE, anchor='lm')
+        d.rounded_rectangle((M, fila, M + an, fila + 76), 38, fill=DORADO)
+        d.text((M + 30, fila + 38), l['etiqueta'], font=f, fill=BOSQUE, anchor='lm')
     pintar_t(d, M, y, MARFIL, DORADO)
     if pintar_x:
         pintar_x(d, M, y + alto_t + 28, MARFIL)
