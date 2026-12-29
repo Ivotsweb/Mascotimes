@@ -1,11 +1,11 @@
 /* Guía interactiva "Volar con tu perro" (27 dic 2026) */
 .vj [hidden] { display: none !important; }
-.vj h2 { margin: 0; font: 700 1.7rem/1.2 var(--serif); }
-.vj-hero { display: grid; grid-template-columns: 1fr 230px; align-items: center; gap: 28px; margin: 14px 0 0; padding: 30px 34px 86px; border-radius: 28px; background: var(--green); color: var(--paper); }
-.vj-hero h1 { margin: 0; font: 700 clamp(2rem, 5.4vw, 3.3rem)/1.08 var(--serif); text-wrap: balance; }
+.vj h2 { margin: 0; font: var(--t-2); }
+.vj-hero { display: grid; grid-template-columns: 1fr 230px; align-items: center; gap: 28px; margin: 14px 0 0; padding: 30px 34px 86px; border-radius: var(--r-g); background: var(--green); color: var(--paper); }
+.vj-hero h1 { margin: 0; font: var(--t-guia); text-wrap: balance; }
 .vj-hero p { margin: 12px 0 0; font-size: 1.2rem; max-width: 26em; }
 .vj-hero img { width: 230px; height: 230px; object-fit: cover; border-radius: 50%; border: 5px solid var(--gold); }
-.vj-panel { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: -56px 18px 0; padding: 26px 28px; border-radius: 24px; background: var(--card); box-shadow: 0 12px 34px rgba(32,35,33,.16); }
+.vj-panel { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin: -56px 18px 0; padding: 26px 28px; border-radius: var(--r-g); background: var(--card); box-shadow: 0 12px 34px rgba(32,35,33,.16); }
 .vj-campo { min-width: 0; margin: 0; padding: 0; border: 0; }
 .vj-preg { display: block; margin: 0 0 12px; padding: 0; font: 700 1.1rem var(--sans); }
 .vj-peso { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -18,7 +18,7 @@
 .vj-dest { display: grid; gap: 10px; }
 .vj-dest label { position: relative; cursor: pointer; }
 .vj-dest input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.vj-dest span { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 18px; border: 2px solid var(--line-strong); border-radius: 16px; font-size: 1.05rem; font-weight: 700; }
+.vj-dest span { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 18px; border: 2px solid var(--line-strong); border-radius: var(--r); font-size: 1.05rem; font-weight: 700; }
 .vj-dest span::before { content: ""; box-sizing: border-box; flex: none; width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 50%; }
 .vj-dest input:checked + span { border-color: var(--green); background: var(--mint); }
 .vj-dest input:checked + span::before { border: 6px solid var(--green); }
@@ -27,7 +27,7 @@
 .vj-consejo { margin: 6px 0 16px; font-size: 1.08rem; color: var(--muted); }
 .vj-lista, .vj-check ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 .vj-lista { grid-template-columns: repeat(2, 1fr); }
-.vj-aero { padding: 20px 22px 12px; border: 2px solid var(--line); border-radius: 22px; background: var(--card); transition: border-color .2s; }
+.vj-aero { padding: 20px 22px 12px; border: 2px solid var(--line); border-radius: var(--r-g); background: var(--card); transition: border-color .2s; }
 .vj-aero.si { border-color: #2E8B57; }
 .vj-aero.ojo { border-color: var(--gold); }
 .vj-aero.no { background: #FBFAF6; }
@@ -53,16 +53,16 @@
 .vj details[open] > summary::after { content: "−"; }
 .vj-mas { border-top: 1px solid var(--line); }
 .vj-mas p { margin: 0 0 12px; font-size: 1.02rem; }
-.vj-no { margin: 16px 0 0; padding: 18px 22px; border-radius: 18px; background: var(--cream); font-size: 1.05rem; }
-.vj-check { margin: 36px 0 0; padding: 26px 28px; border-radius: 24px; background: var(--sage); }
+.vj-no { margin: 16px 0 0; padding: 18px 22px; border-radius: var(--r); background: var(--cream); font-size: 1.05rem; }
+.vj-check { margin: 36px 0 0; padding: 26px 28px; border-radius: var(--r-g); background: var(--sage); }
 .vj-prog { margin: 6px 0 16px; font-size: 1.08rem; }
 .vj-check ul { gap: 10px; }
-.vj-check label { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--card); cursor: pointer; }
+.vj-check label { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border-radius: var(--r); background: var(--card); cursor: pointer; }
 .vj-check input { flex: none; width: 26px; height: 26px; margin: 1px 0 0; accent-color: var(--green); }
 .vj-check label span { font-size: 1rem; }
 .vj-check label b { display: block; font-size: 1.08rem; }
 .vj-check label:has(:checked) { background: var(--mint); }
-.vj-fuentes { margin: 28px 0 0; padding: 4px 22px; border: 1px solid var(--line-strong); border-radius: 18px; }
+.vj-fuentes { margin: 28px 0 0; padding: 4px 22px; border: 1px solid var(--line-strong); border-radius: var(--r); }
 .vj-fuentes ul { margin: 0 0 14px; padding-left: 1.2em; }
 .vj-fuentes li { padding: 5px 0; }
 .vj-fuentes a { text-decoration: underline; }
