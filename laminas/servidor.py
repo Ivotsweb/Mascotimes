@@ -1,12 +1,12 @@
 """Láminas y vídeo para Instagram (29 dic 2026, aprobado por Ivonne).
 
 Servicio interno: solo lo llama n8n por la red de Docker, no tiene dirección pública.
-  POST /laminas  {id, laminas:[{titular, texto, etiqueta, numero, nota, boton}], foto}
+  POST /laminas  {id, laminas:[{titular, resalta, texto, etiqueta, numero, dato, dibujo, nota, compartir}], foto}
                   foto es el identificador de una noticia aprobada; se usa su imagen pública
   POST /video    {id}  monta un Reel mudo con las láminas ya creadas; el sonido lo añade Instagram
   GET  /archivo/<id>/<nombre>
 """
-import io, json, os, re, shutil, subprocess, threading, time, urllib.parse, urllib.request
+import io, json, math, os, re, shutil, subprocess, threading, time, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -45,97 +45,257 @@ def partir(texto, f, ancho):
     return lineas + ([actual] if actual else [])
 
 
-def bloque(texto, fuente, tam, ancho, alto_linea):
+def palabras(texto, resalta):
+    """Marca qué palabras del titular van resaltadas."""
+    limpia = lambda t: re.sub(r'[^\w]', '', t.lower())
+    ps, r = str(texto).split(), [limpia(x) for x in str(resalta or '').split()]
+    marcadas = set()
+    for i in range(len(ps) - len(r) + 1 if r else 0):
+        if [limpia(x) for x in ps[i:i + len(r)]] == r:
+            marcadas.update(range(i, i + len(r)))
+            break
+    return marcadas
+
+
+def bloque(texto, fuente, tam, ancho, alto_linea, resalta=None):
     """Devuelve (altura, función que lo pinta)."""
     f = letra(fuente, tam)
     lineas = partir(texto, f, ancho)
     paso = round(tam * alto_linea)
+    marcadas = palabras(texto, resalta)
 
-    def pintar(d, x, y, color):
+    def pintar(d, x, y, color, c_marca=None, c_fondo=None):
+        n = 0
         for i, linea in enumerate(lineas):
-            d.text((x, y + i * paso), linea, font=f, fill=color)
+            x1, y1 = x, y + i * paso
+            ps = linea.split()
+            for j, p in enumerate(ps):
+                ancho_p = f.getlength(p + (' ' if j + 1 < len(ps) else ''))
+                sigue = j + 1 < len(ps) and n + 1 in marcadas
+                if n in marcadas and c_fondo:  # como un rotulador
+                    d.rectangle((x1 - 8, y1 + tam * .5, x1 + (ancho_p if sigue else f.getlength(p) + 8), y1 + tam * 1.08), fill=c_fondo)
+                d.text((x1, y1), p, font=f, fill=c_marca if n in marcadas and c_marca else color)
+                x1 += ancho_p
+                n += 1
     return len(lineas) * paso, pintar
 
 
-def redonda(foto, ancho, alto, radio=36):
-    im = ImageOps.fit(foto, (ancho, alto), Image.LANCZOS)
-    mascara = Image.new('L', (ancho * 2, alto * 2), 0)
-    ImageDraw.Draw(mascara).rounded_rectangle((0, 0, ancho * 2 - 1, alto * 2 - 1), radio * 2, fill=255)
-    return im, mascara.resize((ancho, alto), Image.LANCZOS)
+# --- El hilo: una sola línea que pasa de lámina en lámina y dibuja algo en cada una ---
+ESQUINA = 'x'
+FORMAS = {  # puntos desde la base; x e y entre -1 y 1. ESQUINA marca los vértices
+    'corazon': [(0, 1), (-.62, .42), (-1, -.15), (-.92, -.68), (-.5, -.9), (-.12, -.7), (0, -.4, ESQUINA), (.12, -.7), (.5, -.9), (.92, -.68), (1, -.15), (.62, .42), (0, 1, ESQUINA)],
+    'casa': [(-.8, 1, ESQUINA), (-.8, -.05, ESQUINA), (-1.12, -.05, ESQUINA), (0, -1, ESQUINA), (1.12, -.05, ESQUINA), (.8, -.05, ESQUINA), (.8, 1, ESQUINA)],
+    'perro': [(-.1, 1), (-.5, .82), (-.62, .35), (-.66, .1, ESQUINA), (-.8, .42), (-1.05, .38), (-1.1, -.1), (-.9, -.62), (-.55, -.78, ESQUINA), (0, -.92), (.55, -.78, ESQUINA), (.9, -.62), (1.1, -.1), (1.05, .38), (.8, .42), (.66, .1, ESQUINA), (.62, .35), (.5, .82), (.1, 1)],
+    'gato': [(-.1, 1), (-.62, .82), (-.92, .3), (-.88, -.3), (-.8, -1, ESQUINA), (-.3, -.58, ESQUINA), (0, -.62), (.3, -.58, ESQUINA), (.8, -1, ESQUINA), (.88, -.3), (.92, .3), (.62, .82), (.1, 1)],
+    'lazo': [(-.5, 1), (.35, .75), (.85, 0), (.5, -.7), (-.1, -.85), (-.6, -.45), (-.6, .2), (-.05, .75), (.6, 1)],
+    'reloj': [(-math.sin(k * math.pi / 8), math.cos(k * math.pi / 8)) for k in range(17)],
+}
 
 
-def lamina(l, i, total, foto):
-    portada = i == 0
-    fondo = MARFIL if portada or i == total - 1 else [BOSQUE, MARFIL, GRIS][(i - 1) % 3]
-    oscuro = fondo == BOSQUE
-    c_tit, c_txt, c_top = (MARFIL, MARFIL, DORADO) if oscuro else (BOSQUE, TINTA, BOSQUE)
-    im = Image.new('RGB', (W, H), fondo)
+def curva(puntos):
+    """Catmull-Rom entre esquinas; devuelve puntos muy juntos."""
+    salida, tramo = [], []
+    tramos = []
+    for p in puntos:
+        tramo.append(p[:2])
+        if len(p) > 2 and len(tramo) > 1:
+            tramos.append(tramo)
+            tramo = [p[:2]]
+    if len(tramo) > 1:
+        tramos.append(tramo)
+    for t in tramos:
+        q = [t[0]] + t + [t[-1]]
+        for i in range(1, len(q) - 2):
+            a, b, c, d = q[i - 1:i + 3]
+            n = max(2, int(math.dist(b, c) / 3))
+            for k in range(n):
+                u = k / n
+                salida.append(tuple(.5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u
+                                          + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u ** 3) for j in (0, 1)))
+        salida.append(t[-1])
+    return salida
+
+
+def hilo(forma, base, cx, talla, ultima):
+    """Puntos del hilo y detalles sueltos (ojos, nariz, agujas)."""
+    if ultima:  # el hilo termina en el avión de papel
+        pts = curva([(-20, base), (180, base + 6), (420, base - 40), (560, base - 190), (450, base - 290), (350, base - 190), (470, base - 70), (690, base - 110), (W - 235, base - 235)])
+        x, y = W - 235, base - 235
+        plano = [(x - 30, y + 5), (x + 150, y - 95), (x + 75, y + 95), (x + 38, y + 30)]
+        return pts, [('avion', plano, (x + 38, y + 30), (x + 150, y - 95))]
+    cy = base - talla
+    ps = [(cx + p[0] * talla, cy + p[1] * talla) + tuple(p[2:]) for p in FORMAS[forma]]
+    pts = curva([(-20, base), (max(40, ps[0][0] - 170), base), ps[0] if len(ps[0]) > 2 else ps[0][:2]] + ps[1:-1]
+                + [ps[-1], (min(W - 40, ps[-1][0] + 170), base), (W + 20, base)])
+    p = lambda x, y: (cx + x * talla, cy + y * talla)
+    det = []
+    if forma in ('perro', 'gato'):
+        det = [('punto', p(-.32, -.02), 13), ('punto', p(.32, -.02), 13), ('punto', p(0, .36), 19)]
+    if forma == 'gato':
+        det += [('raya', p(s * .45, y), p(s * 1.25, y2)) for s in (-1, 1) for y, y2 in ((.38, .28), (.52, .58))]
+    if forma == 'reloj':
+        det = [('raya', p(0, 0), p(0, -.62)), ('raya', p(0, 0), p(.42, .16))]
+    if forma == 'casa':
+        det = [('raya', p(-.22, .96), p(-.22, .35)), ('raya', p(-.22, .35), p(.22, .35)), ('raya', p(.22, .35), p(.22, .96))]
+    return pts, det
+
+
+class Hilo:
+    """Pinta el hilo entero o poco a poco, a doble tamaño para que salga limpio."""
+    def __init__(self, im, pts, detalles, color, fondo):
+        self.im, self.pts, self.det, self.color, self.fondo = im, pts, detalles, color, fondo
+        ys = [y for _, y in pts]
+        self.y0, self.y1 = max(0, int(min(ys)) - 130), min(im.height, int(max(ys)) + 120)
+        self.m = Image.new('L', (W * 2, (self.y1 - self.y0) * 2), 0)
+        self.d, self.hechos = ImageDraw.Draw(self.m), 0
+
+    def hasta(self, parte):
+        fin = round(len(self.pts) * parte)
+        xy = lambda p: (p[0] * 2, (p[1] - self.y0) * 2)
+        for p in self.pts[self.hechos:fin]:
+            x, y = xy(p)
+            self.d.ellipse((x - 13, y - 13, x + 13, y + 13), fill=255)
+        self.hechos = max(fin, self.hechos)
+        if parte >= 1:
+            for t in self.det:
+                if t[0] == 'punto':
+                    x, y = xy(t[1])
+                    self.d.ellipse((x - t[2] * 2, y - t[2] * 2, x + t[2] * 2, y + t[2] * 2), fill=255)
+                elif t[0] == 'raya':
+                    self.d.line((*xy(t[1]), *xy(t[2])), fill=255, width=20)
+                    for q in t[1:]:
+                        x, y = xy(q)
+                        self.d.ellipse((x - 10, y - 10, x + 10, y + 10), fill=255)
+                else:
+                    self.d.polygon([xy(q) for q in t[1]], fill=255)
+                    self.d.line((*xy(t[2]), *xy(t[3])), fill=0, width=10)
+            self.det = []
+        im = self.im.copy()
+        caja = (0, self.y0)
+        im.paste(self.color, (*caja, W, self.y1), self.m.resize((W, self.y1 - self.y0), Image.BOX))
+        return im
+
+
+def portada(l, foto, alto):
+    """Foto a sangre y titular encima."""
+    noche = (13, 42, 31)
+    im = Image.new('RGB', (W, alto), noche)
+    baja = 76 if alto == H else 400  # en el vídeo, la parte de abajo la tapa Instagram
+    ancho = W - 2 * M
+    for tam in range(124, 63, -4):
+        alto_t, pintar_t = bloque(l['titular'], 'Titular', tam, ancho, 1.06, l.get('resalta'))
+        alto_x, pintar_x = bloque(l['texto'], 'Texto', 44, ancho, 1.32) if l.get('texto') else (0, None)
+        if alto_t + alto_x <= 560:
+            break
+    y = alto - baja - alto_x - (28 if alto_x else 0) - alto_t
+    pastilla = y - 100
+    if foto:
+        fh = min(alto, y + 210)  # la foto llega hasta detrás del titular y se funde
+        im.paste(ImageOps.fit(foto, (W, fh), Image.LANCZOS), (0, 0))
+        velo = Image.new('L', (1, alto), 255)
+        ini, fin = pastilla - 190, y + 90
+        for i in range(alto):
+            velo.putpixel((0, i), max(0, min(255, round(255 * max(0, (i - ini) / (fin - ini)) ** .8))))
+        im.paste(noche, (0, 0, W, alto), velo.resize((W, alto)))
+    d = ImageDraw.Draw(im)
+    arriba = 60 if alto == H else 250
+    logo = Image.open(f'{AQUI}/logo.png').convert('RGBA')
+    logo.thumbnail((300, 100), Image.LANCZOS)
+    d.rounded_rectangle((M - 30, arriba, M + logo.width + 30, arriba + 130), 28, fill=MARFIL)
+    im.paste(logo, (M, arriba + 65 - logo.height // 2), logo)
+    if l.get('etiqueta'):
+        f = letra('TextoNegrita', 42)
+        an = f.getlength(l['etiqueta']) + 60
+        if an > ancho:
+            raise Mal('la etiqueta de la portada es demasiado larga')
+        d.rounded_rectangle((M, pastilla, M + an, pastilla + 76), 38, fill=DORADO)
+        d.text((M + 30, pastilla + 38), l['etiqueta'], font=f, fill=BOSQUE, anchor='lm')
+    pintar_t(d, M, y, MARFIL, DORADO)
+    if pintar_x:
+        pintar_x(d, M, y + alto_t + 28, MARFIL)
+    return im
+
+
+def lamina(l, i, total, foto, alto=H):
+    """Devuelve un Hilo, o la imagen ya hecha si es la portada."""
+    if i == 0:
+        return portada(l, foto, alto)
+    ultima = i == total - 1
+    fondo = BOSQUE if ultima else [DORADO, MARFIL, BOSQUE][(i - 1) % 3]
+    if ultima and [DORADO, MARFIL, BOSQUE][(i - 2) % 3] == BOSQUE and i > 1:
+        fondo = MARFIL
+    c_tit, c_txt, c_hilo = {DORADO: (BOSQUE, TINTA, BOSQUE), MARFIL: (BOSQUE, TINTA, DORADO), BOSQUE: (MARFIL, MARFIL, DORADO)}[fondo]
+    c_marca, c_rot = {DORADO: (None, MARFIL), MARFIL: (None, DORADO), BOSQUE: (DORADO, None)}[fondo]
+    extra = alto - H
+    sube, baja = round(extra * .42), extra - round(extra * .42)
+    im = Image.new('RGB', (W, alto), fondo)
     d = ImageDraw.Draw(im)
     f_top = letra('TextoNegrita', 34)
-    d.text((M, 114), f'{i + 1} / {total}', font=f_top, fill=c_top, anchor='lm')
-    if portada:
-        logo = Image.open(f'{AQUI}/logo.png').convert('RGBA')
-        logo.thumbnail((290, 97), Image.LANCZOS)
-        im.paste(logo, (W - M - logo.width, 114 - logo.height // 2), logo)
-    else:
-        d.text((W - M, 114), 'MascoTimes', font=f_top, fill=c_top, anchor='rm')
+    d.text((M, 104 + sube), 'MascoTimes', font=f_top, fill=c_tit, anchor='lm')
+    d.text((W - M, 104 + sube), f'{i + 1} / {total}', font=f_top, fill=c_tit, anchor='rm')
+    ancho, base = W - 2 * M, 540 + sube
+    y0, y1 = base + 70, alto - 70 - baja
 
-    ancho, y0, y1 = W - 2 * M, 190, H - 76
-    if l.get('nota') and not (portada and foto):  # en la portada manda la foto
-        alto, pintar = bloque(l['nota'], 'Texto', 31, ancho, 1.35)
-        y1 -= alto + 28
-        d.rectangle((M, y1, W - M, y1 + 3), fill=DORADO)
-        pintar(d, M, y1 + 28, c_txt)
-        y1 -= 24
+    if l.get('nota'):
+        h, pintar = bloque(l['nota'], 'Texto', 31, ancho, 1.35)
+        y1 -= h
+        pintar(d, M, y1, c_txt)
+        y1 -= 34
+    if ultima:
+        texto = l.get('compartir') or 'Envíaselo a quien le sirva'
+        h, pintar = bloque(texto, 'TextoNegrita', 46, ancho - 100, 1.25)
+        cp, ct = (DORADO, BOSQUE) if fondo == BOSQUE else (BOSQUE, MARFIL)
+        y1 -= 48
+        d.text((W // 2, y1 + 34), 'La pieza completa, en mascotimes.com', font=f_top, fill=c_txt, anchor='mm')
+        y1 -= h + 70
+        d.rounded_rectangle((M, y1, W - M, y1 + h + 60), 34, fill=cp)
+        pintar(d, M + 50, y1 + 27, ct)
+        y1 -= 34
 
-    for tam in range(100 if not portada else 82, 47, -4):  # el titular se encoge hasta que todo cabe
-        partes, hueco = [], 38
-        if l.get('numero'):
-            partes.append(('numero', 132, None))
-        h, p = bloque(l['titular'], 'Titular', tam, ancho, 1.1)
-        partes.append(('titular', h, p))
-        if l.get('etiqueta'):
-            partes.append(('etiqueta', 100, None))
-        if l.get('texto'):
-            h, p = bloque(l['texto'], 'Texto', 45, ancho, 1.35)
-            partes.append(('texto', h, p))
-        if l.get('boton'):
-            partes.append(('boton', 112, None))
-        usado = sum(x[1] for x in partes) + hueco * (len(partes) - 1)
-        libre = y1 - y0 - usado
-        if foto and portada:
-            if libre - hueco >= 440:
-                partes.append(('foto', min(libre - hueco, 640), None))
-                break
-        elif libre >= 0:
+    for tam in range(112, 47, -4):
+        h_t, p_t = bloque(l['titular'], 'Titular', tam, ancho, 1.08, l.get('resalta'))
+        h_e = 118 if l.get('etiqueta') else 0
+        h_x, p_x = bloque(l['texto'], 'Texto', 47, ancho, 1.34) if l.get('texto') else (0, None)
+        if h_t + h_e + (30 + h_x if h_x else 0) <= y1 - y0:
             break
     else:
         raise Mal(f'la lámina {i + 1} tiene demasiado texto')
-    if l.get('etiqueta') and letra('TextoNegrita', 46).getlength(l['etiqueta']) > ancho - 76:
-        raise Mal(f'la etiqueta de la lámina {i + 1} es demasiado larga')
+    y = y0
+    p_t(d, M, y, c_tit, c_marca, c_rot)
+    y += h_t + 30
+    if l.get('etiqueta'):
+        f = letra('TextoNegrita', 42)
+        an = f.getlength(l['etiqueta']) + 60
+        if an > ancho:
+            raise Mal(f'la etiqueta de la lámina {i + 1} es demasiado larga')
+        d.rounded_rectangle((M, y, M + an, y + 80), 40, fill=BOSQUE if fondo != BOSQUE else DORADO)
+        d.text((M + 30, y + 40), l['etiqueta'], font=f, fill=MARFIL if fondo != BOSQUE else BOSQUE, anchor='lm')
+        y += h_e
+    if p_x:
+        p_x(d, M, y, c_txt)
 
-    total_h = sum(x[1] for x in partes) + hueco * (len(partes) - 1)
-    y = y0 + (y1 - y0 - total_h) // 2
-    for tipo, h, pintar in partes:
-        if tipo == 'numero':
-            d.ellipse((M, y, M + 132, y + 132), fill=DORADO)
-            d.text((M + 66, y + 66), str(l['numero']), font=letra('Titular', 80), fill=BOSQUE, anchor='mm')
-        elif tipo == 'titular':
-            pintar(d, M, y, c_tit)
-        elif tipo == 'texto':
-            pintar(d, M, y, c_txt)
-        elif tipo == 'etiqueta':
-            f = letra('TextoNegrita', 46)
-            d.rounded_rectangle((M, y, M + f.getlength(l['etiqueta']) + 76, y + h), 24, fill=DORADO)
-            d.text((M + 38, y + h // 2), l['etiqueta'], font=f, fill=BOSQUE, anchor='lm')
-        elif tipo == 'boton':
-            d.rounded_rectangle((M, y, W - M, y + h), 26, fill=BOSQUE)
-            d.text((W // 2, y + h // 2), l['boton'], font=letra('TextoNegrita', 44), fill=MARFIL, anchor='mm')
-        elif tipo == 'foto':
-            f, mascara = redonda(foto, ancho, h)
-            im.paste(f, (M, y), mascara)
-        y += h + hueco
-    return im
+    # Encima del hilo: la cifra, o el número del paso junto al dibujo
+    if l.get('dato'):
+        for tam in range(300, 99, -10):
+            f = letra('Titular', tam)
+            if f.getlength(l['dato']) <= ancho:
+                break
+        else:
+            raise Mal(f'la cifra de la lámina {i + 1} es demasiado larga')
+        d.text((M - 6, base - 34 - f.getbbox(l['dato'], anchor='ls')[3]), l['dato'], font=f, fill=c_tit, anchor='ls')
+        return Hilo(im, curva([(-20, base), (W / 2, base), (W + 20, base)]), [], c_hilo, fondo)
+    cx = W // 2
+    if l.get('numero') and not ultima:
+        f = letra('Titular', 440)
+        d.text((M - 10, base - 34 - f.getbbox(str(l['numero']), anchor='ls')[3]), str(l['numero']), font=f, fill=c_tit, anchor='ls')
+        cx = 700
+    forma = l.get('dibujo') if l.get('dibujo') in FORMAS else 'lazo'
+    pts, det = hilo(forma, base, cx, 170, ultima)
+    return Hilo(im, pts, det, c_hilo, fondo)
+
+
+def entera(x):
+    return x.hasta(1) if isinstance(x, Hilo) else x
 
 
 def carpeta(ident):
@@ -159,45 +319,63 @@ def crear_laminas(p):
     if p.get('foto'):
         with urllib.request.urlopen(FOTOS + urllib.parse.quote(str(p['foto']), safe=''), timeout=30) as r:
             foto = Image.open(io.BytesIO(r.read(15_000_000))).convert('RGB')
-    imagenes = [lamina(l, i, len(ls), foto) for i, l in enumerate(ls)]
+    imagenes = [entera(lamina(l, i, len(ls), foto)) for i, l in enumerate(ls)]
     shutil.rmtree(destino, ignore_errors=True)
     os.makedirs(destino)
     for i, im in enumerate(imagenes, 1):
         im.save(f'{destino}/{i}.jpg', quality=92, subsampling=0)
-    # Versión para el vídeo: solo portada y titulares, para que se lea de un vistazo
-    for i, l in enumerate(ls):
-        corta = l if i == 0 else {k: v for k, v in l.items() if k not in ('texto', 'nota')}
-        lamina(corta, i, len(ls), foto).save(f'{destino}/v{i + 1}.jpg', quality=92, subsampling=0)
+    # Lo que necesita el vídeo
+    with open(f'{destino}/laminas.json', 'w') as f:
+        json.dump(ls, f, ensure_ascii=False)
+    if foto:
+        foto.save(f'{destino}/foto.jpg', quality=92)
     limpiar()
     return {'ok': True, 'archivos': [f'{i}.jpg' for i in range(1, len(ls) + 1)]}
 
 
 def crear_video(p, seg=2):
+    """Portada con acercamiento lento; después, los titulares, con el hilo dibujándose y un empujón lateral."""
     destino = carpeta(p.get('id'))
-    n = len([x for x in os.listdir(destino) if re.match(r'v\d+\.jpg$', x)]) if os.path.isdir(destino) else 0
-    if not n:
+    if not os.path.isfile(f'{destino}/laminas.json'):
         raise Mal('no hay láminas')
-    marcos = []
-    for i in range(1, n + 1):
-        im = Image.open(f'{destino}/v{i}.jpg')
-        marco = Image.new('RGB', (1080, 1920), im.getpixel((5, 5)))
-        marco.paste(im, (0, 250))  # deja libres las zonas que tapa Instagram
-        marcos.append(marco)
+    with open(f'{destino}/laminas.json') as f:
+        ls = json.load(f)
+    foto = Image.open(f'{destino}/foto.jpg').convert('RGB') if os.path.isfile(f'{destino}/foto.jpg') else None
+    n, alto, paso = len(ls), 1920, 12  # paso: fotogramas de cada empujón
+    # En el vídeo solo van los titulares, para que se lean de un vistazo
+    piezas = [lamina(l if i == 0 else {k: v for k, v in l.items() if k not in ('texto', 'nota')}, i, n, foto, alto) for i, l in enumerate(ls)]
     tmp = f'{destino}/tmp.mp4'
+    total = n * seg + 1
     # Los fotogramas se mandan uno a uno: así la memoria no crece con el número de láminas
     ff = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error',
                            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1080x1920', '-r', '30', '-i', '-',
-                           '-f', 'lavfi', '-t', str(n * seg + 1), '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'libx264',
+                           '-f', 'lavfi', '-t', str(total), '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'libx264',
                            '-preset', 'veryfast', '-crf', '20', '-threads', '1', '-pix_fmt', 'yuv420p',
                            '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', tmp], stdin=subprocess.PIPE)
     try:
-        for i, marco in enumerate(marcos):
-            quieto = marco.tobytes()
-            for _ in range(seg * 30 - 12 + (30 if i == 0 else 0)):  # la portada, un segundo más
-                ff.stdin.write(quieto)
-            siguiente = marcos[i + 1] if i + 1 < n else marco
-            for k in range(1, 13):
-                ff.stdin.write(Image.blend(marco, siguiente, k / 12).tobytes())
+        for i, x in enumerate(piezas):
+            quedan = seg * 30 + (30 if i == 0 else 0) - (paso if i else 0)  # la portada, un segundo más
+            if i:  # entra empujando a la anterior
+                nuevo = x.hasta(0)
+                for k in range(1, paso + 1):
+                    corte = round(W * (1 - (1 - k / paso) ** 3))
+                    im = Image.new('RGB', (W, alto))
+                    im.paste(marco, (-corte, 0))
+                    im.paste(nuevo, (W - corte, 0))
+                    ff.stdin.write(im.tobytes())
+                dibujo = 24
+                for k in range(1, dibujo + 1):
+                    marco = x.hasta(k / dibujo)
+                    ff.stdin.write(marco.tobytes())
+                quedan -= dibujo
+                quieto = marco.tobytes()
+                for _ in range(quedan):
+                    ff.stdin.write(quieto)
+            else:
+                for k in range(quedan):  # acercamiento lento a la portada
+                    m = 34 * (1 - k / quedan)
+                    marco = x.resize((W, alto), Image.BILINEAR, box=(34 - m, (34 - m) * alto / W, W - 34 + m, alto - (34 - m) * alto / W))
+                    ff.stdin.write(marco.tobytes())
         ff.stdin.close()
         if ff.wait(timeout=300):
             raise RuntimeError('ffmpeg terminó con error')
@@ -205,7 +383,7 @@ def crear_video(p, seg=2):
         if ff.poll() is None:
             ff.kill()
     os.replace(tmp, f'{destino}/reel.mp4')
-    return {'ok': True, 'archivos': ['reel.mp4'], 'segundos': n * seg + 1}
+    return {'ok': True, 'archivos': ['reel.mp4'], 'segundos': total}
 
 
 class Peticion(BaseHTTPRequestHandler):
