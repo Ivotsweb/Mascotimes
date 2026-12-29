@@ -33,7 +33,7 @@
     var d = new Date(iso);
     if (isNaN(d)) return '';
     var hoy = new Date();
-    if (d.toDateString() !== hoy.toDateString()) return d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3);
+    if (d.toDateString() !== hoy.toDateString()) return d.getDate() + '\u00a0' + MESES[d.getMonth()].slice(0, 3);
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
   function esHoy(iso) { return new Date(iso).toDateString() === new Date().toDateString(); }
@@ -125,6 +125,7 @@
     fig.setAttribute('aria-hidden', 'true');
     if (n.imagen) {
       var img = el('img');
+      img.width = 1536; img.height = 1024;
       img.loading = eager ? 'eager' : 'lazy';
       img.alt = 'Ilustración generada con IA para: ' + n.titular;
       img.src = API + 'foto-publica?g=' + encodeURIComponent(n.id);
@@ -372,37 +373,25 @@
   }
 
   /* ---------- Noticia completa ---------- */
-  function pintarNoticia(ns) {
-    var raiz = document.getElementById('contenido');
-    var id = new URLSearchParams(location.search).get('id') || document.body.getAttribute('data-id') || '';
-    var n = ns.filter(function (x) { return x.id === id; })[0];
-    /* 28 dic 2026: si el servidor ya trajo la noticia completa y no está entre las 40 recientes, se deja tal cual */
-    var kick = raiz.querySelector('article .kicker');
-    var deAntes = delServidor(raiz, kick ? kick.textContent : 'Noticias');
-    if (!n && raiz.querySelector('article')) {
-      var vieja = raiz.querySelector('.ssr');
-      var tit = raiz.querySelector('h1');
-      var ent = raiz.querySelector('.entradilla');
-      if (vieja && tit) {
-        var esta = { id: id || location.pathname.split('/')[2], titular: tit.textContent, entradilla: ent ? ent.textContent : '', seccion: kick ? kick.textContent : '' };
-        vieja.parentNode.replaceChild(sigueLeyendo(relacionadas(esta, sumarSinRepetir(ns, deAntes), 3)), vieja);
-      }
-      return;
-    }
-    var guia = raiz.querySelector('.guia-enlace'); /* enlace a una guía, elegido en n8n */
-    limpiar(raiz);
-    if (!n) {
-      raiz.appendChild(el('p', 'estado', 'No encontramos esta noticia. Puede que ya no esté publicada.'));
-      var v = el('a', 'pill', 'Ver todas las noticias');
-      v.href = '/noticias/';
-      var w = el('p', 'estado');
-      w.appendChild(v);
-      raiz.appendChild(w);
-      return;
-    }
-    document.title = n.titular + ' | MascoTimes';
-    var md = document.querySelector('meta[name="description"]');
-    if (md) md.setAttribute('content', n.entradilla);
+  function leerDelServidor(raiz, id, seccion) {
+    var art = raiz.querySelector('article');
+    var tit = art && art.querySelector('h1');
+    if (!tit) return null;
+    var ps = Array.prototype.slice.call(art.querySelectorAll('p:not([class])'));
+    var raro = Array.prototype.some.call(art.children, function (x) { return !/^(P|H1|SPAN|FIGURE)$/.test(x.tagName); }) ||
+      ps.some(function (p) { return p.children.length; });
+    if (raro || !ps.length) return null;
+    var fecha = '';
+    try { fecha = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent).datePublished || ''; } catch (e) { return null; }
+    if (!fecha) return null;
+    var ent = art.querySelector('.entradilla');
+    return {
+      id: id || location.pathname.split('/')[2], titular: tit.textContent, entradilla: ent ? ent.textContent : '',
+      cuerpo: ps.map(function (p) { return p.textContent; }), fecha: fecha, seccion: seccion,
+      imagen: !!art.querySelector('figure img'), fuentes: art.querySelector('.fuentes')
+    };
+  }
+  function datosBuscadores(n) {
     /* SEO: enlace canónico propio, etiquetas sociales y datos estructurados de artículo */
     var urlCanon = 'https://mascotimes.com' + urlNoticia(n);
     var imgUrl = n.imagen ? API + 'foto-publica?g=' + encodeURIComponent(n.id) : '';
@@ -434,6 +423,46 @@
     if (imgUrl) datos.image = [imgUrl];
     ld.textContent = JSON.stringify(datos);
     document.head.appendChild(ld);
+  }
+  function pintarNoticia(ns) {
+    var raiz = document.getElementById('contenido');
+    var id = new URLSearchParams(location.search).get('id') || document.body.getAttribute('data-id') || '';
+    var n = ns.filter(function (x) { return x.id === id; })[0];
+    /* 28 dic 2026: si el servidor ya trajo la noticia completa y no está entre las 40 recientes, se deja tal cual */
+    var kick = raiz.querySelector('article .kicker');
+    var deAntes = delServidor(raiz, kick ? kick.textContent : 'Noticias');
+    /* 29 dic 2026: las noticias antiguas se leen del HTML del servidor y se pintan como las nuevas
+       (foto, botones y panel de fuentes). Si traen algo más que párrafos, se dejan como están. */
+    var fuentes = null;
+    if (!n) {
+      n = leerDelServidor(raiz, id, kick ? kick.textContent : 'Noticias');
+      if (n) fuentes = n.fuentes;
+    }
+    if (!n && raiz.querySelector('article')) {
+      var vieja = raiz.querySelector('.ssr');
+      var tit = raiz.querySelector('h1');
+      var ent = raiz.querySelector('.entradilla');
+      if (vieja && tit) {
+        var esta = { id: id || location.pathname.split('/')[2], titular: tit.textContent, entradilla: ent ? ent.textContent : '', seccion: kick ? kick.textContent : '' };
+        vieja.parentNode.replaceChild(sigueLeyendo(relacionadas(esta, sumarSinRepetir(ns, deAntes), 3)), vieja);
+      }
+      return;
+    }
+    var guia = raiz.querySelector('.guia-enlace'); /* enlace a una guía, elegido en n8n */
+    limpiar(raiz);
+    if (!n) {
+      raiz.appendChild(el('p', 'estado', 'No encontramos esta noticia. Puede que ya no esté publicada.'));
+      var v = el('a', 'pill', 'Ver todas las noticias');
+      v.href = '/noticias/';
+      var w = el('p', 'estado');
+      w.appendChild(v);
+      raiz.appendChild(w);
+      return;
+    }
+    document.title = n.titular + ' | MascoTimes';
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', n.entradilla);
+    if (!fuentes) datosBuscadores(n);
 
     var cont = el('div', 'nota');
     var art = el('article');
@@ -465,6 +494,7 @@
     if (n.imagen) {
       var fig = el('div', 'foto');
       var img = el('img');
+      img.width = 1536; img.height = 1024;
       img.alt = 'Ilustración generada con IA para: ' + n.titular;
       img.src = API + 'foto-publica?g=' + encodeURIComponent(n.id);
       img.addEventListener('error', function () { fig.remove(); pie.remove(); });
@@ -499,6 +529,13 @@
       var bt = el('a', 'btn-fuente', 'Leer la fuente original');
       bt.href = n.fuente_url; bt.rel = 'noopener noreferrer'; bt.target = '_blank';
       pf.appendChild(bt);
+    }
+    if (fuentes) {
+      fuentes.className = '';
+      if (fuentes.firstChild.nodeType === 3) fuentes.replaceChild(el('b', null, fuentes.firstChild.textContent), fuentes.firstChild);
+      pf.appendChild(fuentes);
+      var unica = fuentes.querySelectorAll('a');
+      if (unica.length === 1) pf.appendChild(enlaceFuera('btn-fuente', 'Leer la fuente original', unica[0].href));
     }
     var p3 = el('p'); p3.appendChild(el('b', null, 'Publicado: ')); p3.appendChild(document.createTextNode(fechaLarga(n.fecha)));
     pf.appendChild(p3);
