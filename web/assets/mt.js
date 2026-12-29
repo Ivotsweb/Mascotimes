@@ -109,7 +109,7 @@
       var canon = document.querySelector('link[rel="canonical"]');
       var env = el('p', 'guia-enviar');
       env.appendChild(el('b', null, '¿Conoces a alguien a quien le sirva?'));
-      env.appendChild(enlaceFuera('pill', 'Enviar por WhatsApp', urlWhatsApp(tituloGuia.textContent.trim(), canon ? canon.href : location.href)));
+      env.appendChild(enlaceFuera('pill', 'Enviar por WhatsApp', urlWhatsApp(antes.parentNode.getAttribute('data-enviar') || tituloGuia.textContent.trim(), canon ? canon.href : location.href)));
       antes.parentNode.insertBefore(env, antes);
     }
   }
