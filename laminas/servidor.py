@@ -164,18 +164,22 @@ def crear_laminas(p):
     os.makedirs(destino)
     for i, im in enumerate(imagenes, 1):
         im.save(f'{destino}/{i}.jpg', quality=92, subsampling=0)
+    # Versión para el vídeo: solo portada y titulares, para que se lea de un vistazo
+    for i, l in enumerate(ls):
+        corta = l if i == 0 else {k: v for k, v in l.items() if k not in ('texto', 'nota')}
+        lamina(corta, i, len(ls), foto).save(f'{destino}/v{i + 1}.jpg', quality=92, subsampling=0)
     limpiar()
     return {'ok': True, 'archivos': [f'{i}.jpg' for i in range(1, len(ls) + 1)]}
 
 
-def crear_video(p, seg=4):
+def crear_video(p, seg=2):
     destino = carpeta(p.get('id'))
-    n = len([x for x in os.listdir(destino) if x.endswith('.jpg')]) if os.path.isdir(destino) else 0
+    n = len([x for x in os.listdir(destino) if re.match(r'v\d+\.jpg$', x)]) if os.path.isdir(destino) else 0
     if not n:
         raise Mal('no hay láminas')
     marcos = []
     for i in range(1, n + 1):
-        im = Image.open(f'{destino}/{i}.jpg')
+        im = Image.open(f'{destino}/v{i}.jpg')
         marco = Image.new('RGB', (1080, 1920), im.getpixel((5, 5)))
         marco.paste(im, (0, 250))  # deja libres las zonas que tapa Instagram
         marcos.append(marco)
@@ -183,13 +187,13 @@ def crear_video(p, seg=4):
     # Los fotogramas se mandan uno a uno: así la memoria no crece con el número de láminas
     ff = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), '-y', '-loglevel', 'error',
                            '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', '1080x1920', '-r', '30', '-i', '-',
-                           '-f', 'lavfi', '-t', str(n * seg), '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'libx264',
+                           '-f', 'lavfi', '-t', str(n * seg + 1), '-i', 'anullsrc=r=48000:cl=stereo', '-c:v', 'libx264',
                            '-preset', 'veryfast', '-crf', '20', '-threads', '1', '-pix_fmt', 'yuv420p',
                            '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', tmp], stdin=subprocess.PIPE)
     try:
         for i, marco in enumerate(marcos):
             quieto = marco.tobytes()
-            for _ in range(seg * 30 - 12):
+            for _ in range(seg * 30 - 12 + (30 if i == 0 else 0)):  # la portada, un segundo más
                 ff.stdin.write(quieto)
             siguiente = marcos[i + 1] if i + 1 < n else marco
             for k in range(1, 13):
@@ -201,7 +205,7 @@ def crear_video(p, seg=4):
         if ff.poll() is None:
             ff.kill()
     os.replace(tmp, f'{destino}/reel.mp4')
-    return {'ok': True, 'archivos': ['reel.mp4'], 'segundos': n * seg}
+    return {'ok': True, 'archivos': ['reel.mp4'], 'segundos': n * seg + 1}
 
 
 class Peticion(BaseHTTPRequestHandler):
